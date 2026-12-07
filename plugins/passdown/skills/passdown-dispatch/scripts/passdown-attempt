@@ -309,10 +309,14 @@ pgroup_count() { # <pgid> -> number of processes in the group, or "unknown"
 
 # ---------------------------------------------------------------- locks
 #
-# One primitive: a directory created with mkdir (atomic on local POSIX file
-# systems), holding an `owner` file with the helper's pid and start time.
-# Locks are held only inside one invocation; a dead holder's lock is broken
-# under a separate `.break` lock so two breakers cannot both remove it.
+# One primitive: a lock directory whose `owner` file, holding the helper's
+# pid and start time, is created exclusively (O_EXCL, through bash's
+# noclobber). The exclusive create is the atomic step, not the mkdir: the
+# mkdir utility is not atomic everywhere (uutils mkdir 0.10, the default on
+# Ubuntu 26.04, lets concurrent calls on one path all succeed). A directory
+# without an owner file is free. Locks are held only inside one invocation; a
+# dead holder's lock is broken under a separate `.break` file, created the
+# same way, so two breakers cannot both remove it.
 
 HELD_LOCKS=()
 SELF_START=""
@@ -333,8 +337,9 @@ lock_is_stale() { # <lockdir>
   local dir="$1" owner pid start
   owner="$(cat "$dir/owner" 2>/dev/null || true)"
   if [ -z "$owner" ]; then
-    # Created but no owner written yet, or the writer died right after mkdir.
-    [ -n "$(find "$dir" -maxdepth 0 -mmin +1 2>/dev/null)" ]
+    # Owner created but not written yet, or its writer died right after the
+    # create. A missing owner file means the lock was released: not stale.
+    [ -f "$dir/owner" ] && [ -n "$(find "$dir/owner" -maxdepth 0 -mmin +1 2>/dev/null)" ]
     return
   fi
   pid="${owner%% *}"
@@ -343,22 +348,34 @@ lock_is_stale() { # <lockdir>
   [ "$(pid_state "$pid" "$start")" != alive ]
 }
 
+excl_create() { # <file> <content> — create <file> only if it does not exist
+  ( set -C && printf '%s\n' "$2" >"$1" ) 2>/dev/null
+}
+
+lock_try() { # <lockdir> — succeeds only for the one caller that creates the owner file
+  mkdir "$1" 2>/dev/null || [ -d "$1" ] || return 1
+  excl_create "$1/owner" "$$ $SELF_START"
+}
+
 lock_break() { # <lockdir>
   local dir="$1"
-  if mkdir "$dir.break" 2>/dev/null; then
-    if [ -d "$dir" ] && lock_is_stale "$dir"; then
-      rm -rf "$dir"
+  if excl_create "$dir.break" "$$ $SELF_START"; then
+    # Nobody can replace a stale owner file while it exists, so the file
+    # removed here is the one judged stale.
+    if lock_is_stale "$dir"; then
+      rm -f "$dir/owner"
+      rmdir "$dir" 2>/dev/null || true
     fi
-    rmdir "$dir.break" 2>/dev/null || true
+    rm -f "$dir.break"
   elif [ -n "$(find "$dir.break" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then
-    rm -rf "$dir.break"
+    rm -rf "$dir.break" # also clears a .break directory left by a helper before 0.5.0
   fi
 }
 
 lock_acquire() { # <lockdir>
   local dir="$1" tries=0
   [ -n "$SELF_START" ] || SELF_START="$(proc_start $$)"
-  while ! mkdir "$dir" 2>/dev/null; do
+  while ! lock_try "$dir"; do
     [ -d "$(dirname "$dir")" ] || die $E_STATE "cannot lock $dir: parent directory is missing"
     if lock_is_stale "$dir"; then
       lock_break "$dir"
@@ -368,7 +385,6 @@ lock_acquire() { # <lockdir>
     [ "$tries" -le 200 ] || die $E_REV "timed out after 10s waiting for lock $dir"
     sleep 0.05
   done
-  printf '%s %s\n' "$$" "$SELF_START" >"$dir/owner"
   HELD_LOCKS+=("$dir")
 }
 
@@ -426,7 +442,7 @@ warn_network_fs() {
   fi
   case "$fs" in
     nfs* | cifs | smb* | fuse.sshfs | 9p)
-      warn "$1 is on a network file system ($fs): mkdir locks are outside the v0.5 guarantee"
+      warn "$1 is on a network file system ($fs): its locks are outside the v0.5 guarantee"
       ;;
   esac
 }
