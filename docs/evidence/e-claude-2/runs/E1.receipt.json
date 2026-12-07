@@ -1,0 +1,235 @@
+{
+  "schema": "passdown.receipt/v1",
+  "id": "pd-20261207T150457Z-3d7be999",
+  "rev": 10,
+  "kind": "write",
+  "continues": null,
+  "chain_root": "pd-20261207T150457Z-3d7be999",
+  "created_at": "2026-12-07T15:04:57Z",
+  "task": {
+    "ref": "docs/plan.md#4.1",
+    "planner_repo": "/fixture",
+    "digest": "sha256:a7d9c42c038a8321e8698685b85d649205ec588626ba13f9846fee9d27cad416",
+    "inputs": [],
+    "paths": [
+      "src/count.txt"
+    ]
+  },
+  "host": {
+    "agent": "claude",
+    "session": "card-measurement",
+    "passdown_version": "0.5.0"
+  },
+  "route": {
+    "tier": "external",
+    "reason_code": "review-experiment",
+    "reason": "claude measurement part E1"
+  },
+  "executor": {
+    "name": "claude",
+    "card": "claude-code@1",
+    "version": "2.1.193",
+    "engine": null,
+    "invocation_digest": null
+  },
+  "place": {
+    "repo": "/fixture",
+    "base_ref": "HEAD",
+    "base_commit": "4a861cc3edecae50758b95dfed71342585733451",
+    "isolation": "current-checkout",
+    "profile": null,
+    "location": "/fixture",
+    "mutation_guard": null
+  },
+  "handle": {
+    "pid": 71576,
+    "pid_started": "Mon Dec  7 22:04:58 2026",
+    "pgid": 71576,
+    "provider_session": null,
+    "runner": null,
+    "containment": "pgroup",
+    "scope": null,
+    "parent_exited_at": "2026-12-07T15:05:14Z"
+  },
+  "claim": {
+    "namespace": "/fixture/.git/passdown/claims",
+    "key": "repo",
+    "state": "released",
+    "acquired_at": "2026-12-07T15:04:57Z",
+    "transferred_to": null,
+    "released_at": "2026-12-07T15:05:33Z",
+    "release_basis": "attested:operator (Claude) (E1 interrupted by design; no process remains)"
+  },
+  "execution": {
+    "observation": "stopped",
+    "observed_at": "2026-12-07T15:05:25Z",
+    "stop_evidence": "owner-attested",
+    "attested_by": "operator (Claude), from the listings; count.txt stayed at 6 lines",
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "cancel_requested_at": "2026-12-07T15:05:11Z",
+    "cancel_method": "INT to the process group",
+    "reconciled_at": "2026-12-07T15:05:25Z"
+  },
+  "result": {
+    "ref": null,
+    "disposition": null,
+    "status": "none",
+    "diagnostics": [],
+    "source": null
+  },
+  "artifact": {
+    "at_arm": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "digest": "sha256:e3157258ed1423b25c780f3745b3b11bd6e81753f9f88396b521eb8e2e9b97eb",
+    "expected": null,
+    "changed": 1,
+    "out_of_scope": [],
+    "overlaps_baseline": [],
+    "plan_touched": false,
+    "inspections": [
+      {
+        "at": "2026-12-07T15:05:25Z",
+        "digest": "sha256:e3157258ed1423b25c780f3745b3b11bd6e81753f9f88396b521eb8e2e9b97eb",
+        "plan_touched": false
+      }
+    ],
+    "target_at_arm": null,
+    "target_after": null
+  },
+  "verdict": {
+    "acceptance": "rejected",
+    "reason_code": "invalid_result",
+    "reason": "claude measurement part E1",
+    "task_digest": null,
+    "artifact_digest": null,
+    "checks": [],
+    "integration": null,
+    "scope_override": null,
+    "at": "2026-12-07T15:05:25Z",
+    "projected_at": null
+  },
+  "transitions": [
+    {
+      "rev": 1,
+      "field": "claim.state",
+      "from": null,
+      "to": "requested",
+      "at": "2026-12-07T15:04:57Z",
+      "note": "new"
+    },
+    {
+      "rev": 2,
+      "field": "claim.state",
+      "from": "requested",
+      "to": "held",
+      "at": "2026-12-07T15:04:57Z",
+      "note": "new: claim acquired"
+    },
+    {
+      "rev": 3,
+      "field": "execution.observation",
+      "from": "prepared",
+      "to": "unknown",
+      "at": "2026-12-07T15:04:58Z",
+      "note": "arm"
+    },
+    {
+      "rev": 3,
+      "field": "artifact.at_arm",
+      "from": null,
+      "to": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "at": "2026-12-07T15:04:58Z",
+      "note": "arm"
+    },
+    {
+      "rev": 4,
+      "field": "execution.observation",
+      "from": "unknown",
+      "to": "running",
+      "at": "2026-12-07T15:04:58Z",
+      "note": "observe running"
+    },
+    {
+      "rev": 4,
+      "field": "handle.pid",
+      "from": null,
+      "to": 71576,
+      "at": "2026-12-07T15:04:58Z",
+      "note": "observe running"
+    },
+    {
+      "rev": 5,
+      "field": "execution.cancel_requested_at",
+      "from": null,
+      "to": "2026-12-07T15:05:11Z",
+      "at": "2026-12-07T15:05:11Z",
+      "note": "cancel requested: INT to the process group"
+    },
+    {
+      "rev": 6,
+      "field": "execution.observation",
+      "from": "running",
+      "to": "unknown",
+      "at": "2026-12-07T15:05:14Z",
+      "note": "observe unknown: parent exited (0); descendants not ruled out"
+    },
+    {
+      "rev": 6,
+      "field": "handle.parent_exited_at",
+      "from": null,
+      "to": "2026-12-07T15:05:14Z",
+      "at": "2026-12-07T15:05:14Z",
+      "note": "observe unknown: parent exited (0); descendants not ruled out"
+    },
+    {
+      "rev": 7,
+      "field": "execution.observation",
+      "from": "unknown",
+      "to": "stopped",
+      "at": "2026-12-07T15:05:25Z",
+      "note": "observe stopped: owner-attested"
+    },
+    {
+      "rev": 7,
+      "field": "execution.stop_evidence",
+      "from": null,
+      "to": "owner-attested",
+      "at": "2026-12-07T15:05:25Z",
+      "note": "observe stopped: owner-attested"
+    },
+    {
+      "rev": 8,
+      "field": "execution.reconciled_at",
+      "from": null,
+      "to": "2026-12-07T15:05:25Z",
+      "at": "2026-12-07T15:05:25Z",
+      "note": "inspect"
+    },
+    {
+      "rev": 8,
+      "field": "artifact.digest",
+      "from": null,
+      "to": "sha256:e3157258ed1423b25c780f3745b3b11bd6e81753f9f88396b521eb8e2e9b97eb",
+      "at": "2026-12-07T15:05:25Z",
+      "note": "inspect"
+    },
+    {
+      "rev": 9,
+      "field": "verdict.acceptance",
+      "from": "pending",
+      "to": "rejected",
+      "at": "2026-12-07T15:05:25Z",
+      "note": "verdict: rejected (invalid_result)"
+    },
+    {
+      "rev": 10,
+      "field": "claim.state",
+      "from": "held",
+      "to": "released",
+      "at": "2026-12-07T15:05:33Z",
+      "note": "release-claim by operator (Claude): E1 interrupted by design; no process remains"
+    }
+  ]
+}
