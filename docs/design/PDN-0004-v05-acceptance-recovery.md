@@ -760,13 +760,19 @@ because separate renames cannot be.
 
 The helper uses one primitive, a **directory lock**:
 
-1. `mkdir <lockdir>`. POSIX `mkdir` is atomic, so exactly one helper process
-   succeeds. The winner immediately writes `<lockdir>/owner` with its own pid
-   and start time.
-2. If `mkdir` fails, retry with backoff for up to 10 s. If the existing
-   `owner` is a dead process (pid gone, or the start time differs), or there
-   is no `owner` file and the lock is older than 30 s, remove the lock and
-   retry. This is safe because only helper processes hold these locks, each
+1. Create `<lockdir>` if it is missing, then create `<lockdir>/owner`
+   **exclusively** (`O_EXCL`, through bash's `noclobber`) holding the
+   helper's pid and start time. The exclusive create is the atomic step, so
+   exactly one helper process succeeds. (r4, 2026-12-07: this was `mkdir
+   <lockdir>`, relying on `mkdir` being atomic. The system call is, but the
+   `mkdir` utility is not everywhere: uutils mkdir 0.10, the default on
+   Ubuntu 26.04, let concurrent calls on one path all succeed, and CI on
+   that image showed two writers holding one claim.) A lock directory
+   without an `owner` file is free.
+2. If the create fails, retry with backoff for up to 10 s. If the existing
+   `owner` is a dead process (pid gone, or the start time differs), or the
+   `owner` file is empty and older than one minute, remove it under the
+   `.break` file (created the same way) and retry. This is safe because only helper processes hold these locks, each
    for one short critical section inside a single invocation. A lock is never
    held by a worker or across a launch.
 3. Release with `rmdir` (after removing `owner`).
