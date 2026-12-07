@@ -74,7 +74,8 @@ gaps listed under Fixed are kept as `F1-fail-1` and `F2-fail-1`.
   the owner attests each stop; `oracle.sh` judges the files and marks a run
   without evidence of a real run as incomplete, never a pass. `sanitize.sh`
   prepares runs for publication, including MCP names inside transcripts a
-  host quoted in a tool result. Test-only; never shipped.
+  host quoted in a tool result and the `commands_changed` events that Claude
+  Code 2.1.280 adds. Test-only; never shipped.
 - The Layer B runner ignores empty answers and ends only on `end`, warning
   when an attempt is still pending, so a stray Enter cannot cut a run short
   before the host acts on the owner's attestation.
@@ -151,7 +152,11 @@ gaps listed under Fixed are kept as `F1-fail-1` and `F2-fail-1`.
     and card name `claude-code`: a `claude.md` file is `CLAUDE.md` on
     case-insensitive file systems) and codex-cli 0.157.0. Each is based on runs through the real attempt
     lifecycle, recorded in `docs/evidence/e-kiro-1/`, `e-claude-1/` and
-    `e-codex-1/` with a shared fixture and runner. All three support
+    `e-codex-1/` with a shared fixture and runner. Before the release the
+    Claude Code card was re-measured on 2.1.280 (`docs/evidence/e-claude-2/`):
+    same behavior, and `--json-schema` now refuses passdown's result schema
+    instead of ignoring it, so native enforcement stays `unsupported`. The
+    kiro-cli card still records 2.24.0 and is stale against kiro-cli 3.x. All three support
     headless structured output and session resume, and
     end their tree on `SIGINT` to the process group. None can enforce
     passdown's result schema natively. Claude Code and Codex run tool
