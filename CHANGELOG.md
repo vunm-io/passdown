@@ -186,6 +186,13 @@ gaps listed under Fixed are kept as `F1-fail-1` and `F2-fail-1`.
 
 ### Fixed
 
+- The attempt helper's locks no longer depend on `mkdir` being atomic. On
+  Ubuntu 26.04 the `mkdir` utility is uutils 0.10, which lets concurrent
+  calls on one path all succeed, so two helpers could both hold a receipt
+  lock or the claim mutex: CI on that image showed two writers holding one
+  repository's claim and a lost receipt update. The atomic step is now an
+  exclusive create (`O_EXCL`) of the lock's `owner` file. A regression test
+  runs the helper with a `mkdir` that never reports an existing directory.
 - Two protocol gaps found by the Layer B release gate on a real host, fixed
   before it was rerun:
   - Dispatch no longer lets a host line accept a rejected attempt's output.

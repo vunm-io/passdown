@@ -767,8 +767,27 @@ group_races() {
   ok "validate after races" --store "$store" validate "$id"
   jq -e '[.transitions[].rev] as $v | $v == ($v | sort) and ($v | unique | length) == .rev' "$store/$id/receipt.json" >/dev/null ||
     fail "transition log lost a write"
+
+  # A mkdir utility that is not atomic must not break a lock. uutils mkdir
+  # 0.10 (Ubuntu 26.04) let concurrent calls on one path all succeed; this
+  # shim goes further and never reports an existing directory. A live
+  # holder's receipt lock must still keep a mutation out until it times out.
+  local shim="$scratch/nonatomic-mkdir" real_mkdir before code=0
+  real_mkdir="$(command -v mkdir)"
+  mkdir -p "$shim"
+  # shellcheck disable=SC2016 # the shim's own $@ and $a must stay literal
+  printf '#!/bin/sh\nfor a in "$@"; do case "$a" in -*) ;; *) "%s" -p "$a" || exit 1 ;; esac; done\n' "$real_mkdir" >"$shim/mkdir"
+  chmod +x "$shim/mkdir"
+  mkdir "$store/$id/.lock"
+  printf '%s %s\n' "$$" "$(ps -o lstart= -p $$ 2>/dev/null | sed 's/^ *//; s/ *$//' || true)" >"$store/$id/.lock/owner"
+  before="$(rev "$id")"
+  PATH="$shim:$PATH" "$helper" --store "$store" observe "$id" unknown --rev "$before" --note held >/dev/null 2>&1 || code=$?
+  rm -f "$store/$id/.lock/owner"
+  rmdir "$store/$id/.lock" 2>/dev/null || true # a helper that broke in has already removed it
+  [ "$code" = 5 ] || fail "non-atomic mkdir: a held receipt lock let a mutation through (exit $code)"
+  [ "$(rev "$id")" = "$before" ] || fail "non-atomic mkdir: the receipt changed under a held lock"
   kill -KILL "-$wpid" 2>/dev/null || true
-  pass "concurrent mutations from one rev: exactly one wins, the other exits 5, no lost write (F25)"
+  pass "concurrent mutations from one rev: exactly one wins, the other exits 5, no lost write (F25); a held lock holds even when mkdir is not atomic"
 }
 
 group_digests() {
