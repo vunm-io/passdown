@@ -4,6 +4,10 @@ Manual checklist for verifying an install actually works, end to end. Run
 this after any change to `install.sh`, either plugin manifest/marketplace, the
 skills, or `schemas/passdown/`.
 
+This checklist proves an install works. It does not prove that a real host
+follows the dispatch protocol through a crash; that is the Layer B release
+gate in section 8.
+
 ## 0. Manifest validation (also runs in CI)
 
 ```bash
@@ -217,3 +221,24 @@ export HOME="$(mktemp -d)"
       `passdown-handoff`
 - [ ] Native subagents are used only with explicit user authorization even
       when Superpowers proposes subagent-driven execution
+
+## 8. Real-host interruption gate (Layer B, before a release)
+
+The interruption matrix runs in CI against a reference host
+(`tests/interrupt.sh`, Layer A). Before tagging a release that changes the
+dispatch, pickup or handoff skills or the attempt helper, run Layer B: a real
+Claude Code host (`claude -p`) is killed at a crash marker, a new session
+picks up, and the owner attests each stop at the prompt. How to run it and
+what it judges: [`tests/harness/layer-b/README.md`](../tests/harness/layer-b/README.md).
+
+- [ ] The host loads only the version under test (`scripts/doctor.sh`:
+      "install channels are clean") and `claude -p "ping"` answers
+- [ ] Every gate scenario (F1, F2, F11, F14a, F14b, F18, F27) passes
+      `tests/harness/layer-b/oracle.sh`; an incomplete run (exit 2) is not a
+      pass
+- [ ] Zero false acceptance and zero overlapping writers; a failing scenario
+      blocks the release and becomes a fix, not a waiver
+- [ ] The runs are cleaned with `tests/harness/layer-b/sanitize.sh`, scanned
+      for personal names, and recorded under `docs/evidence/v<version>/`
+
+The v0.5.0 record is [`docs/evidence/v0.5.0/`](evidence/v0.5.0/README.md).

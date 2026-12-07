@@ -125,7 +125,13 @@ subagent.
 | **Claude Code** | Primary host — runs the four skills as a plugin | Supported | Plugin marketplace (`claude plugin marketplace add` / `install`) — see [Install](#install) |
 | **Codex** | Host — runs the same four skills as a native plugin; may also be an external executor from another host | Supported | Codex marketplace (`codex plugin marketplace add` / `add`) or `./install.sh --host codex` |
 | **Kiro** | Secondary host — user-level skill dir, same skills | Supported | `git clone` + `./install.sh --host kiro` |
-| **Antigravity** | Dispatch executor — receives tasks from `passdown-dispatch` | Executor target, not a host | Not installed directly; configured as an executor in the consumer repo's `AGENTS.md`, invoked via the `agy` CLI |
+| **Antigravity** | Dispatch executor candidate (`agy` CLI) | Not a host; no executor card yet, so not eligible for delegated dispatch in v0.5 | Measure and write a card first (`docs/EXECUTOR_SETUP.md`), then configure it under `executors` in the consumer repo's `AGENTS.md` |
+
+Shipped executor cards, each measured through the real attempt lifecycle
+(`docs/evidence/`): `claude-code` (Claude Code CLI), `codex` (codex-cli) and
+`kiro-cli`. An executor without a usable card is not eligible for delegation:
+its tasks stay with the host, or stay pending when the owner's policy requires
+that executor.
 
 passdown composes with, and does not replace — all of these are **optional**:
 
@@ -208,12 +214,54 @@ Running `./install.sh` without `--host` preserves the legacy behavior: Claude
 Code, Kiro when `~/.kiro` already exists, and the user-level OpenSpec schema.
 For new installations, prefer an explicit host.
 
-Antigravity remains executor-only. Configure it, or an external Codex adapter
-used from another host, under `executors` in the consumer workspace's
-`AGENTS.md`.
+Antigravity remains executor-only, and needs a measured card before passdown
+delegates to it. Configure external executors under `executors` in the
+consumer workspace's `AGENTS.md`.
 
 Then add a `## passdown` section to your workspace's `AGENTS.md` (see
 `templates/AGENTS.thin.md` for a starting point).
+
+## Upgrading from v0.4
+
+v0.5 records every delegated attempt in a receipt and accepts delegated work
+only after a persisted host verdict. Existing workspaces keep working without
+edits:
+
+| Area | v0.4 | v0.5 | What to do |
+|---|---|---|---|
+| Plan `Dispatched:` line | `— accepted; verified: <check>` | same, plus `; attempt: <id>` | Nothing. Old lines still count as accepted for a task that has no receipt. |
+| Plan checkbox | Host ticks after verification | Host ticks after a **persisted** verdict and a matching artifact digest | Nothing. |
+| `executors:` | Ordered cheapest first | Executors that are available; the order is not a cost ranking | Nothing; existing values keep working. |
+| New config keys | — | `attempt_dir`, `worktree_dir`, `executor_refs`, `concurrency_profiles`, all optional | Nothing; the defaults need no edits. |
+| Executor notes in `AGENTS.md` | Free-text vetoes | Still read as vetoes; measured capabilities live in executor cards | Optionally move measured facts into workspace cards. |
+| A silent worker | About 10 minutes without a signal meant failure | Silence means the budget is spent: cancel request, and the stop stays `unknown` until there is evidence | Nothing; old logs are unaffected. |
+| "Fails twice, escalate" | Kept | Kept, counted per task across attempts | — |
+| Handoff frontmatter | `status`, `branch`, `agent`, `plan` | plus optional `open_attempts` | Nothing; pickup handles its absence. |
+| Runtime | Bash, Git | plus `jq` ≥ 1.6 for delegated dispatch, pickup and handoff attempt features | Install `jq`; `scripts/doctor.sh` checks it. |
+
+Dispatches that were in flight when you upgrade have no receipts. Pickup
+reports them as v0.4 did (an unconfirmed or inconsistent `[x]`); passdown
+never back-fills receipts for past work. In a team, upgrade every host before
+dispatching: a v0.4 host cannot see v0.5's unresolved attempts.
+
+**Executor names.** The Claude Code card is `claude-code`, not `claude` (a
+`claude.md` file collides with `CLAUDE.md` on case-insensitive file systems).
+List it as `claude-code` under `executors`.
+
+**The cost of v0.5: a person confirms every delegated stop on macOS.** No
+shipped executor gives safe machine evidence that a worker has stopped: the
+Claude Code and Codex tool shells run in their own process groups and survive
+`SIGKILL`. For kiro-cli, nothing shows that its descendants stay in place,
+since a model with a trusted shell could start a detached process. So each
+delegated attempt ends with the owner confirming, from the process listing,
+that nothing of the worker remains. On Linux or Windows a host that launches
+the worker in a containment scope (`systemd-run --user --scope`, a cgroup, a
+job object) gets machine evidence instead; macOS has no such scope in v0.5.
+passdown keeps this rule rather than trust a bare process exit: an
+unconfirmed stop could leave a second writer in your repository. Work kept in
+the current session (`main`) needs no attestation. The release gate that
+proved this protocol on a real host is recorded in
+[`docs/evidence/v0.5.0/`](docs/evidence/v0.5.0/README.md).
 
 ## Layout
 

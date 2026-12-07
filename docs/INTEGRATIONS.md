@@ -14,6 +14,8 @@ Flow:
 4. Execute tasks routed to `main`; delegate only to configured and authorized executors.
 5. Verify results and finish with `passdown-handoff` when pausing or ending the session.
 
+Every delegated attempt gets a receipt in `.git/passdown/attempts/` before the worker starts, whichever planner the task came from. The host accepts delegated work only after inspecting the changes, running every verification command the task names and persisting the verdict; only then does it tick the task and write `Dispatched: … — accepted; verified: …; attempt: <id>`. A session that ends with an unresolved attempt names it in the handoff's `open_attempts`, and the next session's `passdown-pickup` reports it with a recovery class.
+
 For a direct install without OpenSpec schema files:
 
 ```bash
@@ -34,6 +36,8 @@ OpenSpec proposal/spec/tasks
 → Passdown handoff
 ```
 
+Receipts point at the task by reference (`openspec/changes/<change>/tasks.md#<task id>`). The schema's apply instruction tells an assigned worker to implement only its task and leave `tasks.md` alone: checkboxes and `Dispatched:` lines in `tasks.md` belong to the host, which writes them after an accepted verdict. The owning session, working its own tasks in `main`, still marks each task complete as it goes.
+
 The skills remain usable when the OpenSpec CLI and schema are not installed.
 
 ## Passdown with Superpowers
@@ -53,6 +57,8 @@ Superpowers brainstorming
 ```
 
 Before entering Superpowers `executing-plans`, run `passdown-dispatch` whenever the plan has three or more pending tasks, any dispatch tags, or independently delegable work. The gate may route every task to `main`; routing still happens before implementation.
+
+Superpowers' own subagent workflows are native subagents: passdown still needs the user's explicit authorization for them, and a subagent whose output can complete a plan task gets a receipt like any delegated attempt; only advisory read-only work runs without one. A Superpowers executor never ticks a delegated task itself; the passdown host does, after its verdict is persisted.
 
 ## Passdown with both OpenSpec and Superpowers
 
