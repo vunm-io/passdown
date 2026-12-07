@@ -2,12 +2,12 @@
 card: claude-code
 card_version: 1
 measured:
-  date: 2026-09-25
-  host_os: macOS 26.6.2
-  cli_version: 2.1.193
-  engine: claude-sonnet-4-6 (CLI default on the measuring machine)
-  by: E-CLAUDE-1 (passdown maintainer session, Claude)
-  evidence: docs/evidence/e-claude-1/README.md
+  date: 2026-12-07
+  host_os: macOS 26.7.3
+  cli_version: 2.1.280
+  engine: claude-opus-5-5 (CLI default on the measuring machine)
+  by: E-CLAUDE-2, re-measuring E-CLAUDE-1 (passdown maintainer session, Claude)
+  evidence: docs/evidence/e-claude-2/README.md
 capabilities:
   headless: verified
   structured_output: verified
@@ -37,8 +37,10 @@ toolchain_check: null
 ---
 # claude-code (Claude Code CLI)
 
-Measured by E-CLAUDE-1 on Claude Code 2.1.193; the record is
-`docs/evidence/e-claude-1/` in the passdown repository. This card also
+Measured by E-CLAUDE-1 on Claude Code 2.1.193 and re-measured by E-CLAUDE-2
+on 2.1.280, which found the same behavior; the records are
+`docs/evidence/e-claude-1/` and `docs/evidence/e-claude-2/` in the passdown
+repository. This card also
 describes a Claude Code **host's** native subagents only as far as they run
 the same tools; they were not measured separately.
 
@@ -74,8 +76,10 @@ prompt, to keep a worker from writing.
 `permission_denials`. The payload is the last line of `result` that is a JSON
 object. `is_error: true` (for example a usage limit, `api_error_status: 429`)
 means no result: treat it as an environment problem, not a worker failure.
-`--json-schema` did not produce `structured_output` for passdown's result
-schema, so paste the schema into the prompt.
+`--json-schema` cannot carry passdown's result schema: 2.1.193 ignored it
+(no `structured_output`), and 2.1.280 refuses it before the run starts
+("not a valid JSON Schema" for the draft 2020-12 `$schema`; without that key,
+the API rejects `allOf` at the top level). Paste the schema into the prompt.
 
 **Exit code.** Not a completion signal: 0 for any completed run, **and 0
 after `SIGINT`** (`result` subtype `error_during_execution`); 1 for a usage
@@ -89,7 +93,8 @@ the task context. The continuation is a new attempt.
 **Stopping.** The Bash tool runs each command in **its own process group**.
 `SIGINT` to the launch group makes Claude end those groups too. After
 `SIGKILL` they survive and keep writing: in E-CLAUDE-1 a loop went on from 14
-to 38 lines with the launch group already empty. So an empty launch process
+to 38 lines with the launch group already empty, and in E-CLAUDE-2 from 8
+to 24. So an empty launch process
 group is never stop evidence for Claude (`descendants_may_outlive:
 verified`): cancel with `SIGINT` first, and end every attempt with owner
 attestation after checking the Bash tool shells (`pgrep -fl
