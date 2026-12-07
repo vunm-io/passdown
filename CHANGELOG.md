@@ -6,49 +6,36 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.5.0-beta.3] - 2026-09-28
+## [0.5.0] - 2026-12-07
 
-Beta build for the `release/v0.5.0` testing window — not a GitHub release.
+passdown v0.5 makes delegated work survive interruptions. Every delegated
+attempt has a receipt on disk before its worker starts, a writer claim keeps a
+second writer out of a repository while an earlier one may still be running,
+and the host accepts delegated work only after a persisted verdict. A session
+that dies mid-dispatch is recovered from files by the next one, never retried
+on a guess.
 
-### Fixed
+**The cost of this release: on macOS a person confirms every delegated
+stop.** No shipped executor gives safe machine evidence that its worker has
+stopped (Claude Code and Codex tool shells survive `SIGKILL` in their own
+process groups; kiro-cli is not shown to keep its descendants in place), so
+each delegated attempt ends with the owner confirming from the process
+listing that nothing remains, unless the host launched it in a containment
+scope (Linux, Windows). Work kept in the current session needs no
+attestation. Lowering this cost is v0.6 work.
 
-- The attempt helper refuses to accept an attempt whose plan edit was
-  restored. Found by the Layer B release gate (scenario F2): after a crash,
-  a real host restored the worker's forged `[x]` and `Dispatched:` line,
-  re-inspected, and accepted with `--scope-override`, following a hint in
-  the helper's own refusal message. Each inspection now records
-  `plan_touched` (a new optional member of the receipt's inspection
-  entries), an accept after a restore is refused, and the refusal message
-  no longer suggests restoring and overriding. A receipt inspected by a
-  beta.2 helper keeps its evidence across the upgrade: the helper carries
-  the earlier `plan_touched` onto its entry and also reads `inspect.json`.
-  The dispatch skill states
-  that a plan change seen while the verdict is pending is never the
-  host's own.
-- The Layer B pickup session is limited to task 1.1, so the oracle's
-  final-tree check is not confused by unrelated host work.
+**Upgrading.** Existing plans, handoffs and `AGENTS.md` files keep working;
+see "Upgrading from v0.4" in the README. Delegated dispatch now needs `jq`
+≥ 1.6, an executor needs a measured card to be eligible (shipped:
+`claude-code`, `codex`, `kiro-cli`; `agy` has none yet), and the Claude Code
+executor is named `claude-code`. Upgrade every host in a team before
+dispatching: a v0.4 host cannot see unresolved v0.5 attempts.
 
-## [0.5.0-beta.2] - 2026-09-27
-
-Beta build for the `release/v0.5.0` testing window — not a GitHub release.
-
-### Fixed
-
-- Dispatch no longer lets a host line accept a rejected attempt's output.
-  Found by the Layer B release gate (scenario F1): after rejecting an
-  attempt `plan_tampered`, a real host verified the rejected worker's file
-  in place and recorded `Dispatched: main — accepted`, although the owner's
-  routing required that executor with no fallback. A rejected
-  owner-mandated task now stays pending for the owner; any other rejected
-  task is finished by the host only through salvage or after the output is
-  given up.
-- The Layer B runner ignores empty answers and ends only on `end`, warning
-  when an attempt is still pending, so a stray Enter cannot cut a run short
-  before the host acts on the owner's attestation.
-
-## [0.5.0-beta.1] - 2026-09-21
-
-Beta build for the `release/v0.5.0` testing window — not a GitHub release.
+**Release gate.** Layer B ran the gate scenarios F1, F2, F11, F14a, F14b,
+F18 and F27 on a real Claude Code host with the owner attesting at the
+prompt; all seven pass, with zero false acceptance and zero overlapping
+writers (`docs/evidence/v0.5.0/`). The two failing first runs that found the
+gaps listed under Fixed are kept as `F1-fail-1` and `F2-fail-1`.
 
 ### Added
 
@@ -58,8 +45,7 @@ Beta build for the `release/v0.5.0` testing window — not a GitHub release.
   fixture corpus in `tests/fixtures/attempt/` that covers every state
   combination and result rule of the v0.5 design. `tests/contracts.sh` checks
   the corpus with a pinned JSON Schema validator in CI; each invalid fixture
-  must fail at the JSON pointer its manifest names. Nothing consumes the
-  contracts yet.
+  must fail at the JSON pointer its manifest names.
 - Deterministic attempt helper (PDN-0004, slice S2):
   `scripts/passdown-attempt`, a Bash + `jq` CLI that creates attempt
   receipts in the Git common dir and applies every allowed transition of the
@@ -72,8 +58,7 @@ Beta build for the `release/v0.5.0` testing window — not a GitHub release.
   (`scripts/sync-bundled.sh`; CI fails on drift). `tests/attempt.sh` covers
   the transition table, schema conformance, golden digests, a crash-point
   sweep and concurrency races on Linux, macOS (bash 3.2) and Windows (Git
-  Bash with `jq`). `scripts/doctor.sh` now reports a missing `jq`. No skill
-  calls the helper yet.
+  Bash with `jq`). `scripts/doctor.sh` now reports a missing `jq`.
 - Behavioral interruption harness (PDN-0004, slice S3): `tests/interrupt.sh`
   drives the interruption matrix F1–F26 of the v0.5 design through a
   reference host (`tests/harness/ref-host`) and a fake worker
@@ -83,6 +68,18 @@ Beta build for the `release/v0.5.0` testing window — not a GitHub release.
   the receipts and checks the recovery classes. A mutation check reruns
   claim-dependent scenarios against a helper whose writer claim is stubbed
   out and requires them to fail. Test-only; never shipped.
+
+- Layer B, the real-host release gate (`tests/harness/layer-b/`): a
+  `claude -p` host is killed at a crash marker, a new session picks up, and
+  the owner attests each stop; `oracle.sh` judges the files and marks a run
+  without evidence of a real run as incomplete, never a pass. `sanitize.sh`
+  prepares runs for publication, including MCP names inside transcripts a
+  host quoted in a tool result. Test-only; never shipped.
+- The Layer B runner ignores empty answers and ends only on `end`, warning
+  when an attempt is still pending, so a stray Enter cannot cut a run short
+  before the host acts on the owner's attestation.
+- The Layer B pickup session is limited to task 1.1, so the oracle's
+  final-tree check is not confused by unrelated host work.
 
 ### Changed
 
@@ -155,7 +152,7 @@ Beta build for the `release/v0.5.0` testing window — not a GitHub release.
     case-insensitive file systems) and codex-cli 0.157.0. Each is based on runs through the real attempt
     lifecycle, recorded in `docs/evidence/e-kiro-1/`, `e-claude-1/` and
     `e-codex-1/` with a shared fixture and runner. All three support
-    headless structured output, session resume and a read-only mode, and
+    headless structured output and session resume, and
     end their tree on `SIGINT` to the process group. None can enforce
     passdown's result schema natively. Claude Code and Codex run tool
     shells in separate process groups that survive `SIGKILL` and keep
@@ -184,6 +181,29 @@ Beta build for the `release/v0.5.0` testing window — not a GitHub release.
 
 ### Fixed
 
+- Two protocol gaps found by the Layer B release gate on a real host, fixed
+  before it was rerun:
+  - Dispatch no longer lets a host line accept a rejected attempt's output.
+    Found by the Layer B release gate (scenario F1): after rejecting an
+    attempt `plan_tampered`, a real host verified the rejected worker's file
+    in place and recorded `Dispatched: main — accepted`, although the owner's
+    routing required that executor with no fallback. A rejected
+    owner-mandated task now stays pending for the owner; any other rejected
+    task is finished by the host only through salvage or after the output is
+    given up.
+  - The attempt helper refuses to accept an attempt whose plan edit was
+    restored. Found by the Layer B release gate (scenario F2): after a crash,
+    a real host restored the worker's forged `[x]` and `Dispatched:` line,
+    re-inspected, and accepted with `--scope-override`, following a hint in
+    the helper's own refusal message. Each inspection now records
+    `plan_touched` (a new optional member of the receipt's inspection
+    entries), an accept after a restore is refused, and the refusal message
+    no longer suggests restoring and overriding. A receipt inspected by a
+    beta.2 helper keeps its evidence across the upgrade: the helper carries
+    the earlier `plan_touched` onto its entry and also reads `inspect.json`.
+    The dispatch skill states
+    that a plan change seen while the verdict is pending is never the
+    host's own.
 - Delegated completion authority (PDN-0003): a delegated worker — external
   CLI or native subagent — can no longer mark canonical plan completion.
   - `passdown-dispatch` gains a completion-authority section. External work
@@ -323,10 +343,8 @@ Initial dogfooding snapshot.
 - OpenSpec `passdown` schema with self-contained task metadata and dispatch
   tags.
 
-[Unreleased]: https://github.com/vunm-io/passdown/compare/v0.4.0...HEAD
-[0.5.0-beta.3]: https://github.com/vunm-io/passdown/compare/v0.4.0...release/v0.5.0
-[0.5.0-beta.2]: https://github.com/vunm-io/passdown/compare/v0.4.0...release/v0.5.0
-[0.5.0-beta.1]: https://github.com/vunm-io/passdown/compare/v0.4.0...release/v0.5.0
+[Unreleased]: https://github.com/vunm-io/passdown/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/vunm-io/passdown/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vunm-io/passdown/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/vunm-io/passdown/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/vunm-io/passdown/compare/v0.1.0...v0.2.0
