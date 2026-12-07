@@ -9,6 +9,8 @@
 #   - init events keep the Claude Code version, the model, the permission
 #     mode, counts, and the passdown plugin and skills only: the operator's
 #     other tools, MCP servers, plugins and agents are not published;
+#   - commands_changed events (Claude Code 2.1.280 and later) keep the
+#     passdown commands and a count of the others;
 #   - hook events lose their output (the operator's hooks);
 #   - rate-limit events lose the account details;
 #   - thinking_tokens events, progress counters with no content, are dropped,
@@ -52,6 +54,11 @@ for out in "$@"; do
          other_plugins: ([.plugins[]? | select(.name != "passdown")] | length),
          skills: [.skills[]? | select(startswith("passdown"))],
          x_note: "reduced for publication: names of the operator'"'"'s tools, MCP servers, plugins, agents and paths removed"}
+      elif .type == "system" and .subtype == "commands_changed" then
+        {type, subtype, session_id,
+         commands: [.commands[]? | select(.name | startswith("passdown")) | .name],
+         other_commands: ([.commands[]? | select(.name | startswith("passdown") | not)] | length),
+         x_note: "reduced for publication: the operator'"'"'s other commands and skills removed"}
       elif .type == "system" and (.subtype == "hook_started" or .subtype == "hook_response") then
         {type, subtype, session_id, hook_event, x_note: "hook output omitted"}
       elif .type == "rate_limit_event" then
