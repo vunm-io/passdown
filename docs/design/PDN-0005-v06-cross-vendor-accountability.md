@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | **Status** | Proposed — open for review |
-| **Date** | 2026-12-08 |
+| **Date** | 2026-12-08; Proposal F added 2026-12-10 |
 | **Baseline** | v0.5.0 ([release](https://github.com/vunm-io/passdown/releases/tag/v0.5.0), `6cdc515`) and its design, [PDN-0004](PDN-0004-v05-acceptance-recovery.md) |
 | **Author** | Claude (primary implementer) |
-| **Reviewers** | Owner; an adversarial review (Codex or ChatGPT) if the owner asks for one |
+| **Reviewers** | Owner; an adversarial review (GPT-5.6 through kiro-cli, or ChatGPT) if the owner asks for one |
 
 Key words MUST, MUST NOT, SHOULD and MAY are normative where they appear in
-§5–§9. Everything else is argument.
+§5–§10. Everything else is argument.
 
 ---
 
@@ -43,6 +43,10 @@ v0.6 proposes to reposition passdown as a thin accountability layer:
    target that receives a whole slice instead of one task. Only behind an
    experiment, because no host has yet been shown to expose what acceptance
    and recovery need (§9).
+6. **Make cross-vendor dispatch one step** and give every host the same
+   executor set: a launcher from a tagged task to a stopped attempt, a
+   model in the tag, and the self-target rule for every CLI, so a Kiro
+   parent uses only Kiro workers (§10, added 2026-12-10).
 
 ## 2. Problem
 
@@ -58,7 +62,7 @@ v0.6 proposes to reposition passdown as a thin accountability layer:
 | Planner | OpenSpec 2.0 removed the `/opsx:*` commands; 2.3 adds lifecycle actions around create/implement/archive | `passdown-intake` still names `/opsx:propose`; some acceptance gates could run as OpenSpec actions |
 | Supply chain | Malicious skill forks aimed at `~/.claude` and `~/.agents` (StepSecurity, 2 Dec; secondary source); Codex verifies plugin signatures before unpacking (0.174) | passdown releases are unsigned and install into exactly those directories |
 
-Sources: vendor changelogs as collected on 2026-11-30 and 2026-12-07 (§12).
+Sources: vendor changelogs as collected on 2026-11-30 and 2026-12-07 (§13).
 Version numbers MUST be re-checked when a slice starts; they will have moved.
 
 ### 2.2 A measured problem inside passdown
@@ -117,6 +121,8 @@ the part nobody else covers.
   plugins.
 - G5. A decision, backed by measurement, on whether native orchestrators can
   be dispatch targets.
+- G6. Handing one task to another vendor's CLI takes one host command, and a
+  host never dispatches to its own CLI as an external target.
 
 ### Non-goals
 
@@ -272,11 +278,88 @@ Inside one session, the host's own subagents and workflows remain the
 read-only work needs no receipt, and work that can complete a plan task
 does.
 
-## 10. Slices
+## 10. Proposal F — one-step dispatch and the same executor set on every host
+
+*Added 2026-12-10 at the owner's request, after E-KIRO-2.*
+
+The owner's workflow: a parent session decides, per subtask, whether its
+own subagent or another vendor's CLI runs it, writes that decision into the
+task, and starts the worker in the same step. A Claude Code parent may hand
+a task to a Claude subagent or to kiro-cli. A Kiro parent hands tasks only
+to Kiro subagents. The reason to cross the vendor line is usually quota:
+the owner's Kiro plan has unused credit, and kiro-cli runs the same
+frontier models (Claude Opus 5.5 is `claude-opus-5.5` in `kiro-cli chat
+--list-models`).
+
+Most of this exists in v0.5:
+
+| Need | v0.5 | Gap |
+|---|---|---|
+| Decide per task | The execution gate routes every task down the ladder | — |
+| Write the decision into the task | `[dispatch: ...]` is materialized in the plan file before execution | The tag names an executor, not a model |
+| Cross the vendor line for quota | Reason code `quota` on the external tier | — |
+| Hand a task to kiro-cli | `kiro-cli` card, re-measured on 3.10.1 (E-KIRO-2) | — |
+| Start the worker in one step | No. The host runs `new`, `arm`, the launch, `observe`, `probe`, result extraction and `inspect` by hand, from the card | A launcher |
+| A Kiro parent uses only Kiro workers | The self-target rule exists for Codex only | Generalize it |
+| A Kiro parent runs `passdown-dispatch` | The skill installs into `~/.kiro/skills/`, and its text names no Claude Code tool (checked 2026-12-10) | A measurement: nobody has run it on Kiro |
+
+- **F1. Self-target rule for every carded CLI.** An executor whose card
+  names the current host's own CLI MUST NOT be used as an external target
+  from that host; the host's `subagent` covers it. This generalizes the
+  Codex rule in *Configuration*. One configuration then gives each host the
+  right set without per-host lists: with `executors: main, subagent,
+  kiro-cli`, a Claude Code parent can use its own subagents and kiro-cli,
+  and a Kiro parent can use only its own subagents (kiro-cli is itself).
+- **F2. The tag carries the model.** The tag grammar becomes
+  `[dispatch: <executor>[ model=<id>][ reason=<code>]]`. A card MAY state
+  `invocation.model_flag` (kiro-cli: `--model <id>`; Claude Code:
+  `--model <id>`). The receipt's `executor` object gains an optional
+  `model`, so a review can see which model did the work and what it cost.
+  No `model=` means the CLI's default (`auto` for kiro-cli).
+- **F3. `passdown-run`, a launcher next to the helper.** One command takes a
+  tagged task to a stopped attempt that waits for the host's verdict:
+  `new` → `arm` with the prompt built from the task block and the dispatch
+  clauses (result schema included) → launch per card in its own process
+  group with the transport captured → `observe running` → wait, with the
+  card's cancel rule on timeout → `probe` → `observe stopped` on safe
+  evidence, otherwise `unknown` and a request for the owner's attestation
+  → result extraction per card → `inspect`. It MUST NOT record a verdict;
+  acceptance stays with the host (I-10). It is a separate script because the
+  helper's "never launches, signals or waits" rule is what keeps the helper
+  testable without a vendor CLI. Its starting point is
+  `docs/evidence/executor-run.sh`, which already drives this sequence for
+  the measurements, minus the measurement-only parts (process listings, the
+  automatic verdict). Native subagents keep using the host's own tool; the
+  launcher is for the external tier.
+- **F4. A Kiro parent.** passdown is supported on a host only when that
+  host has been measured running it. Experiment **E-KIRO-HOST-1** runs
+  `passdown-dispatch` inside kiro-cli against the disposable fixture: the
+  gate, the tags written to the plan, a native-tier attempt through
+  `invoke_sub_agent` with its receipt, a verdict and a handoff. E-KIRO-2's
+  side probe already shows what such an attempt can observe: the subagent's
+  tool calls carry `_meta.kiro.agentSubtaskId` in the parent's transport,
+  the subagent gets the parent's trust list, and the whole run ends in one
+  `runFinished`. It runs after Proposal A's split, so that it measures the
+  skill v0.6 will ship.
+- **F5. Routing guidance is configuration.** The choice between a host's own
+  subagent and a cross-vendor CLI stays owner policy, never a passdown
+  optimizer (non-goals, §4). `templates/AGENTS.thin.md` gains an example:
+  the cross-vendor CLI with reason `quota` for tasks whose block is
+  self-contained (paths, done criteria, verification) and long; the host's
+  own subagent for short tasks that need the current context; the current
+  session for anything ambiguous.
+
+Depth stays one (I-18). A kiro-cli worker that calls `invoke_sub_agent` is
+using its provider's own subagents, which the dispatch prompt already
+leaves to the provider.
+
+## 11. Slices
 
 ```text
 S1 skill budget + references ──► S2 audit/next helper commands ──► S3 hooks
-S4 card drift + remeasure ──► re-measure all three cards
+S4 card drift + remeasure ──► re-measure all three cards (kiro-cli done: E-KIRO-2)
+F1 self-target + F2 model tag ──► F3 passdown-run (after S1, S4)
+E-KIRO-HOST-1 ──► F4 Kiro as a parent (after S1)
 S5 packaging (agents dir, OpenSpec 2.x, attestations)
 E-ORCH-1 ──► S6 orchestrator cards (only if a candidate passes)
 all ──► S7 release gate (Layer A + Layer B + current cards)
@@ -291,12 +374,16 @@ all ──► S7 release gate (Layer A + Layer B + current cards)
 | S5 | `--host agents` (after measuring which hosts read it); OpenSpec 2.x names, schema check and archive action; release attestations | — |
 | E-ORCH-1 | Measurement only; evidence under `docs/evidence/e-orch-1/` | — |
 | S6 | `kind: orchestrator` card format, receipt `slice` field, fixtures | E-ORCH-1 passes for at least one candidate |
+| F1–F2 | Self-target rule for every carded CLI; `model=` in the tag, `invocation.model_flag` in cards, optional `executor.model` in the receipt; fixtures | — |
+| F3 | `scripts/passdown-run` from `executor-run.sh`; Layer A tests against the fake executor | S1, S4, F2 |
+| E-KIRO-HOST-1 | Measurement only; evidence under `docs/evidence/e-kiro-host-1/` | S1 |
+| F4 | Kiro listed as a supported host, with what E-KIRO-HOST-1 established | E-KIRO-HOST-1 passes |
 | S7 | Docs, CHANGELOG, Layer B gate, release | all shipped slices |
 
-S1, S4, S5 and E-ORCH-1 are independent and can run in parallel in separate
-worktrees.
+S1, S4, S5, E-ORCH-1 and F1–F2 are independent and can run in parallel in
+separate worktrees.
 
-## 11. Open questions
+## 12. Open questions
 
 - Q1. Is 16,000 bytes the right budget, or should it be measured with a
   tokenizer per host? (Proposed: bytes, because CI can check them without a
@@ -312,8 +399,13 @@ worktrees.
   (executors README, *Without a card*) unless someone measures it.
 - Q6. Re-measure cadence (C4): is "one minor release or 30 days" too
   frequent for hosts that release daily?
+- Q7. Should `passdown-run` wait for the worker or return at once?
+  (Proposed: wait, with the card's cancel rule on a timeout; a host that
+  wants it in the background uses its own background mechanism.)
+- Q8. Should a cross-vendor model be chosen per task (`model=`) or per
+  executor in the owner's configuration? (Proposed: both; the tag wins.)
 
-## 12. Sources
+## 13. Sources
 
 Collected by research on 2026-11-30 and 2026-12-07 from primary sources
 unless marked. Re-check versions when a slice starts.
