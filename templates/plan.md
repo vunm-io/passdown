@@ -24,7 +24,7 @@
 - Run `passdown-dispatch` before executing a multi-task plan, even when another plugin supplies its own executor.
 - `passdown-dispatch` materializes routing decisions as tags in this file and
   appends a `- Dispatched: ...` outcome line under each task executed off-main,
-  e.g. `- Dispatched: agy (2026-09-21) — accepted; verified: npm test; attempt: pd-20260921T101530Z-3f9a1c2e`.
+  e.g. `- Dispatched: codex (2026-09-21) — accepted; verified: npm test; attempt: pd-20260921T101530Z-3f9a1c2e`.
   The `attempt:` ID names the attempt receipt in the local attempt store
   (`.git/passdown/attempts/` by default); a rejection names its reason, e.g.
   `— rejected: needs input; verified: -; attempt: <id>`.
