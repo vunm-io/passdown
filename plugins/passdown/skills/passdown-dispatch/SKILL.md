@@ -250,6 +250,21 @@ Scheduling is **serial by default**. Choose the isolation per attempt:
 
 ## Delegated attempt lifecycle
 
+**The launcher.** For an external executor whose card has a launcher adapter
+(`passdown-run --help` lists them), `scripts/passdown-run --plan <plan file>
+--task <id> --reason <text> --host <host agent>` performs steps 3 to 13 for a
+tagged task: it reads the executor, model, effort and reason code from the
+tag, builds the prompt with the four clauses and the result schema, launches
+in a new process group with the budget (`--budget`, default one hour) and
+the card's cancel rule, and prints a JSON summary. Exit `0` means the attempt
+stopped on safe evidence and is inspected; exit `10` means the stop is not
+proven: ask the user to confirm that no process of the attempt remains, then
+run `passdown-run --finish <id> --attested-by <who>` (never attest on the
+user's behalf). It never verifies and never records a verdict: steps 14 to 17
+stay yours. Run it in the background when the task can outlast your tool's
+time limit. Without an adapter, or for a native subagent, perform the steps
+yourself.
+
 Each numbered step carries a step name in backticks. The reference host in
 passdown's test suite performs the same named steps in the same order, and a
 test checks that the two stay in step. Steps marked *(when …)* are skipped

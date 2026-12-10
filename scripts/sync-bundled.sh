@@ -28,12 +28,19 @@ bundle=(
   "schemas/protocol/claim.v1.schema.json" "schemas/claim.v1.schema.json"
 )
 
+# Only the dispatch skill launches workers.
+dispatch_only=(
+  "scripts/passdown-run" "scripts/passdown-run"
+)
+
 drift=0
 for skill in passdown-dispatch passdown-pickup passdown-handoff; do
+  items=("${bundle[@]}")
+  [ "$skill" != passdown-dispatch ] || items+=("${dispatch_only[@]}")
   i=0
-  while [ "$i" -lt "${#bundle[@]}" ]; do
-    src="$repo_root/${bundle[$i]}"
-    dst="$skills/$skill/${bundle[$((i + 1))]}"
+  while [ "$i" -lt "${#items[@]}" ]; do
+    src="$repo_root/${items[$i]}"
+    dst="$skills/$skill/${items[$((i + 1))]}"
     i=$((i + 2))
     if [ "$check" = 1 ]; then
       if ! cmp -s "$src" "$dst"; then
