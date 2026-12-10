@@ -6,7 +6,7 @@
 | **Date** | 2026-12-08; Proposal F added 2026-12-10 |
 | **Baseline** | v0.5.0 ([release](https://github.com/vunm-io/passdown/releases/tag/v0.5.0), `6cdc515`) and its design, [PDN-0004](PDN-0004-v05-acceptance-recovery.md) |
 | **Author** | Claude (primary implementer) |
-| **Reviewers** | Owner; an adversarial review (GPT-5.6 through kiro-cli, or ChatGPT) if the owner asks for one |
+| **Reviewers** | Owner; an adversarial review by another vendor's model if the owner asks for one |
 
 Key words MUST, MUST NOT, SHOULD and MAY are normative where they appear in
 §5–§10. Everything else is argument.
@@ -280,16 +280,17 @@ does.
 
 ## 10. Proposal F — one-step dispatch and the same executor set on every host
 
-*Added 2026-12-10 at the owner's request, after E-KIRO-2.*
+*Added 2026-12-10, after E-KIRO-2.*
 
-The owner's workflow: a parent session decides, per subtask, whether its
+The workflow it serves: a parent session decides, per subtask, whether its
 own subagent or another vendor's CLI runs it, writes that decision into the
-task, and starts the worker in the same step. A Claude Code parent may hand
-a task to a Claude subagent or to kiro-cli. A Kiro parent hands tasks only
-to Kiro subagents. The reason to cross the vendor line is usually quota:
-the owner's Kiro plan has unused credit, and kiro-cli runs the same
-frontier models (Claude Opus 5.5 is `claude-opus-5.5` in `kiro-cli chat
---list-models`).
+task, and starts the worker in the same step. Which executors a parent may
+use is the user's policy, not passdown's; one example is a Claude Code
+parent that hands tasks to Claude subagents or to kiro-cli, while a Kiro
+parent hands tasks only to Kiro subagents. A common reason to cross the
+vendor line is quota: a user may have unused quota on another vendor whose
+CLI runs a comparable model (kiro-cli, for instance, lists Claude models in
+`kiro-cli chat --list-models`).
 
 Most of this exists in v0.5:
 
