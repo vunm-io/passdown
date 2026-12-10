@@ -311,12 +311,15 @@ Most of this exists in v0.5:
   right set without per-host lists: with `executors: main, subagent,
   kiro-cli`, a Claude Code parent can use its own subagents and kiro-cli,
   and a Kiro parent can use only its own subagents (kiro-cli is itself).
-- **F2. The tag carries the model.** The tag grammar becomes
-  `[dispatch: <executor>[ model=<id>][ reason=<code>]]`. A card MAY state
-  `invocation.model_flag` (kiro-cli: `--model <id>`; Claude Code:
-  `--model <id>`). The receipt's `executor` object gains an optional
-  `model`, so a review can see which model did the work and what it cost.
-  No `model=` means the CLI's default (`auto` for kiro-cli).
+- **F2. The tag carries the model and the effort.** The tag grammar
+  becomes `[dispatch: <executor>[ model=<id>][ effort=<level>][ reason=<code>]]`.
+  A card MAY state `invocation.model_flag` and `invocation.effort_flag`
+  (kiro-cli: `--model <id>`, `--effort <level>`; Claude Code: `--model
+  <id>`, `--effort <level>`). The receipt's `executor` object gains optional
+  `model` and `effort`, so a review can see what did the work and what it
+  cost. No `model=` or `effort=` means the CLI's default (`auto` for
+  kiro-cli). A tag that sets one for a card that states no flag for it is
+  refused, not silently dropped.
 - **F3. `passdown-run`, a launcher next to the helper.** One command takes a
   tagged task to a stopped attempt that waits for the host's verdict:
   `new` → `arm` with the prompt built from the task block and the dispatch
