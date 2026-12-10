@@ -55,7 +55,7 @@ them.
 
 ```markdown
 ## passdown
-- executors: agy, subagent, main          # available executors; the order is not a cost ranking
+- executors: subagent, main, <cli>        # <cli>: any executor with a card; the order is not a cost ranking
 - attempt_dir: <dir>                      # optional; default <git common dir>/passdown/attempts
 - worktree_dir: ../.passdown-worktrees/   # optional; no default (see Isolation)
 - executor_refs: <dir>                    # optional; workspace executor cards, nearest wins

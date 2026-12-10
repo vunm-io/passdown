@@ -317,8 +317,10 @@ fi
 pass "schema apply.instruction no longer grants unconditional mark-as-you-go"
 
 template="$repo_root/templates/AGENTS.thin.md"
-require_text "$template" "executors: agy, subagent, main" \
+require_text "$template" "executors: subagent, main" \
   "consumer template uses the portable subagent executor name"
+reject_text "$template" "executors: agy" \
+  "consumer template does not default to an executor that has no card"
 require_text_block "$template" "MUST invoke.*passdown-dispatch|passdown-dispatch.*MUST" \
   "consumer template makes the dispatch gate mandatory"
 require_text_block "$template" "Superpowers.*executing-plans|executing-plans.*Superpowers" \
