@@ -6,6 +6,17 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The `kiro-cli` card is re-measured on kiro-cli 3.10.1, whose headless runs
+  use engine v3 (E-KIRO-2, `docs/evidence/e-kiro-2/`). Invocation, result
+  extraction, resume and cancel are unchanged, so `card_version` stays 1.
+  The card now records that the v3 `node` runtime and tool shells lead
+  their own process groups (none outlived a `SIGINT` or `SIGKILL` to the
+  launch group), that the exit code after `SIGINT` is 130, and that a
+  worker denied the shell returns `blocked` instead of falling back to a
+  file read, so a read task should trust `execute_bash` too.
+
 ## [0.5.0] - 2026-12-07
 
 passdown v0.5 makes delegated work survive interruptions. Every delegated

@@ -1,0 +1,2 @@
+84086	84086	0	Thu Dec 10 15:58:25 2026	(node)
+84086	84086	0	Thu Dec 10 15:58:25 2026	~/Library/Application Support/kiro-cli/runtime/3.10.1-4ba5d0162f6da858/node --experimental-wasm-modules ~/Library/Application Support/kiro-cli/runtime/3.10.1-4ba5d0162f6da858/kas/node_modules/@kiro/agent/dist/server/acp-server.js --transport=stdio --auth=acp-callback

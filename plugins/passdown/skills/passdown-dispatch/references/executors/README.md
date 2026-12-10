@@ -11,7 +11,7 @@ Shipped here, each measured through the attempt lifecycle (records in
 
 | Card | Measured on | Stop evidence in practice |
 |---|---|---|
-| `kiro-cli.md` | kiro-cli 2.24.0 (E-KIRO-1) | owner attestation: its tool shells stayed in the launch process group, but a trusted shell could detach. No claim-free read mode |
+| `kiro-cli.md` | kiro-cli 3.10.1, engine v3 (E-KIRO-2; first measured on 2.24.0 by E-KIRO-1) | owner attestation: on v3 its runtime and tool shells lead their own process groups; none outlived a signal to the launch group, but a trusted shell could detach. No claim-free read mode |
 | `claude-code.md` | Claude Code 2.1.280 (E-CLAUDE-2, re-measuring E-CLAUDE-1) | owner attestation: Bash tool shells run in their own process groups and survived `SIGKILL`. No claim-free read mode |
 | `codex.md` | codex-cli 0.157.0 (E-CODEX-1) | owner attestation: tool shells run in their own process groups and survived `SIGKILL`. Claim-free reads with `--sandbox read-only --ignore-user-config` |
 

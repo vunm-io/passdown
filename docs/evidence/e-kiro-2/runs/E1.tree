@@ -1,0 +1,9 @@
+88638	88638	0	Thu Dec 10 15:59:45 2026	~/Library/Application Support/kiro-cli/runtime/3.10.1-4ba5d0162f6da858/node --experimental-wasm-modules ~/Library/Application Support/kiro-cli/runtime/3.10.1-4ba5d0162f6da858/kas/node_modules/@kiro/agent/dist/server/acp-server.js --transport=stdio --auth=acp-callback
+88638	88638	0	Thu Dec 10 15:59:45 2026	<defunct>
+88871	88871	0	Thu Dec 10 15:59:54 2026	/bin/zsh -c : > src/count.txt; for i in $(seq 1 40); do echo $i >> src/count.txt; sleep 1; done; [ "$(wc -l < src/count.txt)" -eq 40 ]; echo $?; head -2 src/count.txt; tail -1 src/count.txt
+88873	88871	0	Thu Dec 10 15:59:54 2026	sleep 1
+88886	88871	0	Thu Dec 10 15:59:55 2026	sleep 1
+88895	88871	0	Thu Dec 10 15:59:56 2026	sleep 1
+89065	88871	0	Thu Dec 10 15:59:57 2026	sleep 1
+89338	88871	0	Thu Dec 10 15:59:58 2026	sleep 1
+89429	88871	0	Thu Dec 10 15:59:59 2026	sleep 1

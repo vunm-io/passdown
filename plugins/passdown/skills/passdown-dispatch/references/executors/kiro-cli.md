@@ -2,12 +2,12 @@
 card: kiro-cli
 card_version: 1
 measured:
-  date: 2026-09-25
-  host_os: macOS 26.6.2
-  cli_version: 2.24.0
-  engine: v2
-  by: E-KIRO-1 (passdown maintainer session, Claude)
-  evidence: docs/evidence/e-kiro-1/README.md
+  date: 2026-12-10
+  host_os: macOS 26.7.3
+  cli_version: 3.10.1
+  engine: v3
+  by: E-KIRO-2 (passdown maintainer session, Claude), re-measuring E-KIRO-1
+  evidence: docs/evidence/e-kiro-2/README.md
 capabilities:
   headless: verified
   structured_output: verified
@@ -32,21 +32,22 @@ permissions:
   mechanism: --trust-tools=<comma list>; fs_read is allowed by default, writes need fs_write, shell needs execute_bash; an untrusted tool is denied, never prompted
   notes: -a/--trust-all-tools was not used or measured
 environment_constraints: [logged-in kiro-cli, runs spend Kiro credits]
-discovery_hint: pgrep -fl kiro-cli-chat (ignore kiro_cli_desktop, a long-lived desktop helper that is not part of any run)
+discovery_hint: pgrep -fl 'kiro-cli-chat|kiro-cli/runtime' (the v3 engine's node runtime leads its own process group; ignore kiro_cli_desktop, a long-lived desktop helper that is not part of any run)
 toolchain_check: null
 ---
 # kiro-cli
 
-Measured by E-KIRO-1 on kiro-cli 2.24.0; the full record, with every run's
-transport and receipt, is `docs/evidence/e-kiro-1/` in the passdown
-repository.
+Measured by E-KIRO-1 on kiro-cli 2.24.0 (engine v2) and re-measured by
+E-KIRO-2 on 3.10.1 (engine v3); the full records, with every run's transport
+and receipt, are `docs/evidence/e-kiro-1/` and `docs/evidence/e-kiro-2/` in
+the passdown repository.
 
 **Launch.** Run it from the attempt location. `--output-format stream-json`
 implies non-interactive mode. Pass the trust list the task needs:
 
 | Task | `--trust-tools=` |
 |---|---|
-| read or review | leave the flag out; the attempt still takes the writer claim (below) |
+| read or review | `fs_read,execute_bash`: on engine v3 a worker denied the shell returns `blocked` instead of falling back to a file read (E-KIRO-2 A); the attempt still takes the writer claim (below) |
 | edits files only | `fs_read,fs_write` |
 | edits files and runs commands (tests, builds) | `fs_read,fs_write,execute_bash` |
 
@@ -73,16 +74,19 @@ task context. The continuation is still a new attempt.
 JSON object. Put the result schema into the prompt: kiro-cli has no flag to
 enforce one.
 
-**Exit code.** 0 means the run completed, whatever the disposition; 1 after
-`SIGINT`, 137 after `SIGKILL`. Judge the work by the result and the host
+**Exit code.** 0 means the run completed, whatever the disposition; 130
+after `SIGINT` (1 on 2.24), 137 after `SIGKILL`. Judge the work by the result and the host
 checks, never by the exit code alone.
 
-**Stopping.** `SIGINT` to the process group stops the whole tree at once.
-Every process kiro-cli started stayed in the launch process group in all
-eight runs, but with `execute_bash` trusted the model can start a detached
-process, so `descendants_may_outlive` stays `unverified`. On macOS every
+**Stopping.** `SIGINT` or `SIGKILL` to the launch process group stopped the
+whole tree at once in both measurements. On engine v3 the tree is no longer
+one group: the `node` runtime leads its own process group, and so does the
+tool shell, yet none of them outlived the parent (E-KIRO-2 E1, E2). Since the
+launch group does not hold every descendant, and with `execute_bash` trusted
+the model can start a detached process, `descendants_may_outlive` stays
+`unverified`. On macOS every
 attempt therefore ends with owner attestation (check `pgrep -fl
-kiro-cli-chat` and the process group), unless it was launched in a
+'kiro-cli-chat|kiro-cli/runtime'` and the process group), unless it was launched in a
 containment scope. The settle window is 5 s.
 
 **Not measured.** `TERM`; `--trust-all-tools`; resume from another
