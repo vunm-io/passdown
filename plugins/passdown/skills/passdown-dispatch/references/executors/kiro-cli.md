@@ -74,7 +74,12 @@ task context. The continuation is still a new attempt.
 **Model and effort.** `--model <id>` takes an ID from `kiro-cli chat
 --list-models` (the default is `auto`), and `--effort <level>` takes `low`,
 `medium`, `high`, `xhigh` or `max`. A `[dispatch: kiro-cli model=<id>
-effort=<level>]` tag passes them through these flags.
+effort=<level>]` tag passes them through these flags. In E-KIRO-RUN-1
+(`docs/evidence/e-kiro-run-1/`) the session applied `--model` in every run
+but `--effort` in only four of six; in the other two it kept the model's
+default. A receipt's `executor.effort` is therefore the level requested, not
+proof of the level that ran. A model whose entry in the session's model list
+lacks `hasEffort` has no effort setting at all.
 
 **Result.** The last `runFinished` event has `status`, `finalText` and
 `finalTextTruncated`. The payload is the last line of `finalText` that is a

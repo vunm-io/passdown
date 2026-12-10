@@ -8,6 +8,18 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `passdown-run`, a launcher bundled with `passdown-dispatch` (Proposal F3
+  of PDN-0005). One command takes a tagged plan task through the attempt
+  lifecycle up to inspection: `new`, the prompt with its four clauses and
+  the result schema, `arm`, the launch in a new process group, the wall-clock
+  budget with the card's cancel rule, the stop, the result and two
+  inspections a settle window apart. It never verifies and never records a
+  verdict. When the card does not prove the stop it exits 10, and
+  `passdown-run --finish <id> --attested-by <who>` completes the attempt
+  after a person's confirmation. It restores `SIGINT` and `SIGQUIT` before
+  executing the worker: a background job of a non-interactive shell starts
+  with both ignored, which would make a card's `INT` cancel miss. Adapters exist for the shipped cards
+  (`kiro-cli`, `claude-code`, `codex`); other cards are refused.
 - Dispatch tags may carry `model=<id>` and `effort=<level>` (Proposal F2).
   Cards state how to pass them (`invocation.model_flag`,
   `invocation.effort_flag`; set in the `kiro-cli` and `claude-code` cards),
