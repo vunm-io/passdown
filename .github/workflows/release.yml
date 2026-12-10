@@ -30,8 +30,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A SemVer pre-release suffix (v0.6.0-beta.1) is a GitHub pre-release,
+          # so it never becomes the repository's latest release.
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
+            "${prerelease[@]}" \
             --title "passdown $GITHUB_REF_NAME" \
             --notes-file "$RUNNER_TEMP/release-notes.md"

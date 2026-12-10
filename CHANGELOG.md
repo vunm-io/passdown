@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0-beta.1] - 2026-12-10
+
 ### Added
 
 - `passdown-run`, a launcher bundled with `passdown-dispatch` (Proposal F3
@@ -29,6 +31,14 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Contributing guidance separates three layers: the core, which never names
+  a vendor; executor cards, which hold one tool's measured mechanics; and
+  user policy, which stays in the user's own `AGENTS.md`. The consumer
+  template and the dispatch skill no longer default to an executor without
+  a card (`agy`), and the README marks the `claude-code` and `kiro-cli` cards
+  as maintained and `codex` as measured once.
+- The release workflow marks a tag with a pre-release suffix (for example
+  `v0.6.0-beta.1`) as a GitHub pre-release.
 - The `kiro-cli` card is re-measured on kiro-cli 3.10.1, whose headless runs
   use engine v3 (E-KIRO-2, `docs/evidence/e-kiro-2/`). Invocation, result
   extraction, resume and cancel are unchanged, so `card_version` stays 1.
@@ -387,7 +397,8 @@ Initial dogfooding snapshot.
 - OpenSpec `passdown` schema with self-contained task metadata and dispatch
   tags.
 
-[Unreleased]: https://github.com/vunm-io/passdown/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/vunm-io/passdown/compare/v0.6.0-beta.1...HEAD
+[0.6.0-beta.1]: https://github.com/vunm-io/passdown/compare/v0.5.0...v0.6.0-beta.1
 [0.5.0]: https://github.com/vunm-io/passdown/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vunm-io/passdown/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/vunm-io/passdown/compare/v0.2.0...v0.3.0
