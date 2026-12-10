@@ -19,6 +19,28 @@ welcome, but keep changes focused and validated before opening a PR.
 4. Use [Conventional Commits](https://www.conventionalcommits.org/)
    (`fix:`, `feat:`, `docs:`, `chore:`, ...), English, imperative mood.
 
+## Where a rule belongs: core, card or policy
+
+passdown is meant to work for people who use other tools than its
+maintainer does. Before adding a rule, ask: *would it still be right for
+someone who only has Cursor and Gemini CLI?*
+
+| Layer | What it holds | Where it lives |
+|---|---|---|
+| **Core** | Receipts, acceptance, recovery, handoff, the card format, the routing ladder | The skills and the helper. A core rule never names a vendor or a model |
+| **Card** | How one tool is launched, read, resumed and stopped, at one measured version | `plugins/passdown/skills/passdown-dispatch/references/executors/`, with its evidence under `docs/evidence/` |
+| **Policy** | Which kind of work goes to which executor, which model, how much quota to spend | The user's own `AGENTS.md` (`## passdown`, `executor notes`). Not in this repository; examples may show one |
+
+- True for every tool: it belongs in the core.
+- True for one tool: it belongs in that tool's card, backed by a measurement.
+- True for one person's way of working: it is policy, and it stays in that
+  person's configuration. Design documents may use it as a motivating
+  example, phrased as an example.
+
+A new card is welcome when it comes with its evidence: run the measurement
+in `docs/EXECUTOR_SETUP.md` against `docs/evidence/fixture.sh` and include the
+records. A card without evidence keeps every capability `unverified`.
+
 ## Scope
 
 - One PR = one logical change. No merge commits — rebase, don't merge `main`

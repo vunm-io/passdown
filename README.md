@@ -128,8 +128,17 @@ subagent.
 | **Antigravity** | Dispatch executor candidate (`agy` CLI) | Not a host; no executor card yet, so not eligible for delegated dispatch in v0.5 | Measure and write a card first (`docs/EXECUTOR_SETUP.md`), then configure it under `executors` in the consumer repo's `AGENTS.md` |
 
 Shipped executor cards, each measured through the real attempt lifecycle
-(`docs/evidence/`): `claude-code` (Claude Code CLI), `codex` (codex-cli) and
-`kiro-cli`. An executor without a usable card is not eligible for delegation:
+(`docs/evidence/`):
+
+| Card | Maintenance |
+|---|---|
+| `claude-code` (Claude Code CLI) | Maintained: the maintainer uses it and re-measures it when it drifts |
+| `kiro-cli` | Maintained |
+| `codex` (codex-cli) | Measured once (E-CODEX-1, codex-cli 0.157.0); not re-measured by the maintainer. Contributions that re-measure it are welcome |
+
+"Maintained" is a promise about these cards only. passdown's core names no
+vendor, so any tool can be used once it has a card: see
+[Where a rule belongs](CONTRIBUTING.md#where-a-rule-belongs-core-card-or-policy). An executor without a usable card is not eligible for delegation:
 its tasks stay with the host, or stay pending when the owner's policy requires
 that executor.
 
