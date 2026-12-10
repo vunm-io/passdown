@@ -6,6 +6,15 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Dispatch tags may carry `model=<id>` and `effort=<level>` (Proposal F2).
+  Cards state how to pass them (`invocation.model_flag`,
+  `invocation.effort_flag`; set in the `kiro-cli` and `claude-code` cards),
+  `passdown-attempt new --model --effort` records them as `executor.model`
+  and `executor.effort` in the receipt, and refuses a choice the card
+  cannot pass.
+
 ### Changed
 
 - The `kiro-cli` card is re-measured on kiro-cli 3.10.1, whose headless runs

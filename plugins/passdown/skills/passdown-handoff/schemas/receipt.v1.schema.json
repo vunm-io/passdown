@@ -104,7 +104,9 @@
         "card": { "type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9-]*@[1-9][0-9]*$" },
         "version": { "type": ["string", "null"], "maxLength": 200 },
         "engine": { "type": ["string", "null"], "maxLength": 200 },
-        "invocation_digest": { "$ref": "#/$defs/digestOrNull" }
+        "invocation_digest": { "$ref": "#/$defs/digestOrNull" },
+        "model": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
+        "effort": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 }
       }
     },
 

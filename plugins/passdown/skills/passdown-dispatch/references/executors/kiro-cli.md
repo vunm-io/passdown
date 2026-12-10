@@ -25,6 +25,8 @@ invocation:
   result_extraction: finalText of the last runFinished event, then its last line that is a JSON object; no runFinished event or finalTextTruncated true means no result
   resume: 'kiro-cli chat --output-format stream-json --trust-tools=<tools> --resume-id <sessionId> "<prompt>"'
   cancel: { signal: INT, target: pgroup, grace_seconds: 10, then: KILL }
+  model_flag: --model
+  effort_flag: --effort
 stop:
   containment: [pgroup]
   settle_seconds: 5
@@ -68,6 +70,11 @@ record it with `observe running --provider-session` if you have no pid. To
 continue after `needs_input` or `blocked`, resume that session with
 `--resume-id` from the same working directory; the resumed session keeps the
 task context. The continuation is still a new attempt.
+
+**Model and effort.** `--model <id>` takes an ID from `kiro-cli chat
+--list-models` (the default is `auto`), and `--effort <level>` takes `low`,
+`medium`, `high`, `xhigh` or `max`. A `[dispatch: kiro-cli model=<id>
+effort=<level>]` tag passes them through these flags.
 
 **Result.** The last `runFinished` event has `status`, `finalText` and
 `finalTextTruncated`. The payload is the last line of `finalText` that is a

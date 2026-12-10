@@ -25,6 +25,8 @@ invocation:
   result_extraction: .result of the last event with type result, then its last line that is a JSON object; is_error true or no result event means no result
   resume: 'claude -p --output-format stream-json --verbose --permission-mode <mode> --resume <session_id> "<prompt>"'
   cancel: { signal: INT, target: pgroup, grace_seconds: 10, then: KILL }
+  model_flag: --model
+  effort_flag: --effort
 stop:
   containment: [pgroup]
   settle_seconds: 5
@@ -71,6 +73,12 @@ inherited settings has not been measured.
 through a shell redirect instead, against the environment clause. Only the
 permission layer stopped it. Rely on the permission mode, never on the
 prompt, to keep a worker from writing.
+
+**Model and effort.** `--model <alias or id>` and `--effort <level>` pick
+the model and effort for the run; without them the user's defaults apply. A
+`[dispatch: claude-code model=<id> effort=<level>]` tag passes them through
+these flags. The flag names come from `claude --help`; E-CLAUDE-2 ran with
+the defaults and did not exercise them.
 
 **Result.** The last `result` event has `subtype`, `is_error`, `result` and
 `permission_denials`. The payload is the last line of `result` that is a JSON
