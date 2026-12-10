@@ -33,6 +33,13 @@ task. The tag records where the task actually runs: if you keep a
 `[dispatch: main]`. A decision that lives only in the session transcript is
 lost at the next handoff.
 
+A tag names one executor and may add `model=<id>`, `effort=<level>` and
+`reason=<code>`, for example `[dispatch: <cli> model=<id> effort=high
+reason=quota]`. Set `model=` or `effort=` only for an executor whose card
+states `invocation.model_flag` or `invocation.effort_flag`; `new` records them
+in the receipt and refuses one the card cannot pass. Without them the
+executor's own default applies.
+
 A direct user instruction to execute one clearly scoped task does not require
 this gate unless that task itself requests delegation. When a user explicitly
 asks to bypass delegation and work only in the current session, honor that
@@ -264,7 +271,8 @@ otherwise.
    --reason-code <c> --reason <text> --executor <name> --card <name@version>
    --host <host agent> --session <session id> --place-repo <target repo>
    --isolation <i> [--worktree-dir <dir>] [--profile <p>] [--input <file>]...
-   [--mutation-guard <g>]`. It snapshots the task and a baseline, takes the
+   [--mutation-guard <g>] [--model <id>] [--effort <level>]`, with the model
+   and effort from the task's tag. It snapshots the task and a baseline, takes the
    writer claim on the target repository and prints the attempt ID. Exit `6`
    names the attempt that holds the claim: report it and route elsewhere or
    wait. Never work around a refusal. For a worktree attempt, finish the

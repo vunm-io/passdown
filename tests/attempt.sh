@@ -995,7 +995,34 @@ CARD
   pass "validate --as card enforces the card format, evidence and launch eligibility"
 }
 
-groups="conformance lifecycle transitions acceptance claims chains crash races digests plan_freshness symlinks list cards"
+group_model() {
+  # A model or effort choice is recorded in the receipt when the card says how
+  # to pass it, and refused when it does not.
+  local repo="$scratch/model"
+  new_repo "$repo"
+  store="$repo/.git/passdown/attempts"
+  local common=(--store "$store" new --task-ref docs/plan.md#1.1 --planner-repo "$repo" --kind write
+    --tier external --reason-code quota --reason "test" --host test --place-repo "$repo" --isolation current-checkout)
+  run 2 "model without a card flag" "${common[@]}" --executor fake --card fake@1 --model some-model
+  grep -q "invocation.model_flag" <<<"$err" || fail "model refusal does not name the card key: $err"
+  run 2 "effort without a card flag" "${common[@]}" --executor fake --card fake@1 --effort high
+  grep -q "invocation.effort_flag" <<<"$err" || fail "effort refusal does not name the card key: $err"
+  run 2 "model with shell characters" "${common[@]}" --executor fake-flags --card fake-flags@1 --model 'x;rm'
+  ok "model and effort with a card that states both" "${common[@]}" --executor fake-flags --card fake-flags@1 \
+    --model claude-opus-5.5 --effort high
+  id="$out"
+  [ "$(field "$id" .executor.model)" = claude-opus-5.5 ] || fail "receipt lacks executor.model"
+  [ "$(field "$id" .executor.effort)" = high ] || fail "receipt lacks executor.effort"
+  ok "receipt with model and effort validates" --store "$store" validate "$id"
+  ok "abandon" --store "$store" abandon "$id" --rev "$(rev "$id")"
+  ok "no choice, no fields" "${common[@]}" --executor fake-flags --card fake-flags@1
+  id="$out"
+  [ "$(field "$id" '.executor | has("model") or has("effort")')" = false ] || fail "receipt has model fields nobody chose"
+  ok "abandon" --store "$store" abandon "$id" --rev "$(rev "$id")"
+  pass "new records a model and an effort only through the card's flags"
+}
+
+groups="conformance lifecycle transitions acceptance claims chains crash races digests plan_freshness symlinks list cards model"
 selected="${*:-$groups}"
 for g in $selected; do
   case " $groups " in *" $g "*) "group_$g" ;; *) fail "unknown group $g" ;; esac

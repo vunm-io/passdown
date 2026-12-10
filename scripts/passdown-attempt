@@ -619,7 +619,7 @@ CARD_JQ='
   | ["card", "card_version", "measured", "capabilities", "invocation", "stop", "permissions",
      "environment_constraints", "discovery_hint", "toolchain_check"] as $sections
   | ["date", "host_os", "cli_version", "engine", "by", "evidence"] as $measured
-  | ["headless", "output_capture", "result_extraction", "resume", "cancel"] as $invocation
+  | ["headless", "output_capture", "result_extraction", "resume", "cancel", "model_flag", "effort_flag"] as $invocation
   | ["containment", "settle_seconds"] as $stop
   | ["mechanism", "notes"] as $permissions
   | . as $c
@@ -949,10 +949,12 @@ cmd_new() {
   local task_ref="" kind="" tier="" reason_code="" reason="" executor="" card="" invocation=""
   local host_agent="${PASSDOWN_HOST_AGENT:-}" session="" planner="" place_repo="" base_ref="HEAD"
   local isolation="" location="" worktree_dir="" profile="" profile_keys="loc" continues="" guard=""
-  local answer="" inputs=()
+  local answer="" model="" effort="" inputs=()
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --task-ref) task_ref="$2"; shift 2 ;;
+      --model) model="$2"; shift 2 ;;
+      --effort) effort="$2"; shift 2 ;;
       --kind) kind="$2"; shift 2 ;;
       --tier) tier="$2"; shift 2 ;;
       --reason-code) reason_code="$2"; shift 2 ;;
@@ -1091,6 +1093,18 @@ cmd_new() {
     fi
   fi
 
+  # A model or effort choice needs a card that says how to pass it; one the
+  # executor cannot receive is refused, never silently dropped.
+  local choice value
+  for choice in model effort; do
+    if [ "$choice" = model ]; then value="$model"; else value="$effort"; fi
+    [ -n "$value" ] || continue
+    [ -n "$(card_value "$id" "invocation.${choice}_flag" "")" ] ||
+      die $E_USAGE "new: --$choice needs an executor card that states invocation.${choice}_flag; ${card:-no card} does not"
+    [[ "$value" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$ ]] ||
+      die $E_USAGE "new: --$choice must be a plain identifier (letters, digits, . _ : / -)"
+  done
+
   # Read attempts: claim-free only with an enforced, card-verified guard.
   local needs_claim=1
   if [ "$kind" = read ]; then
@@ -1161,7 +1175,7 @@ cmd_new() {
     --argjson inputs "$inputs_json" --argjson paths "$paths_json" \
     --arg agent "$host_agent" --arg session "$session" --arg ver "$PASSDOWN_VERSION" \
     --arg tier "$tier" --arg rc "$reason_code" --arg reason "$reason" \
-    --arg exe "$executor" --arg card "$card" \
+    --arg exe "$executor" --arg card "$card" --arg model "$model" --arg effort "$effort" \
     --arg cver "$(card_value "$id" measured.cli_version "")" \
     --arg inv "$( [ -n "$invocation" ] && printf '%s' "$invocation" | digest_stdin || true)" \
     --arg repo "$place_repo" --arg bref "$base_ref" --arg bc "$base_commit" --arg iso "$isolation" \
@@ -1174,7 +1188,9 @@ cmd_new() {
       task: {ref: $ref, planner_repo: $planner, digest: $td, inputs: $inputs, paths: $paths},
       host: {agent: $agent, session: ($session | nn), passdown_version: $ver},
       route: {tier: $tier, reason_code: $rc, reason: $reason},
-      executor: {name: $exe, card: ($card | nn), version: ($cver | nn), engine: null, invocation_digest: ($inv | nn)},
+      executor: ({name: $exe, card: ($card | nn), version: ($cver | nn), engine: null, invocation_digest: ($inv | nn)}
+                 + (if $model == "" then {} else {model: $model} end)
+                 + (if $effort == "" then {} else {effort: $effort} end)),
       place: {repo: $repo, base_ref: ($bref | nn), base_commit: $bc, isolation: $iso,
               profile: ($profile | nn), location: $loc, mutation_guard: ($guard | nn)},
       handle: {pid: null, pid_started: null, pgid: null, provider_session: null, runner: null,
@@ -2184,6 +2200,7 @@ usage: passdown-attempt [--store <dir>] [--card-dir <dir>] [--json] <command> [a
       [--planner-repo <repo>] [--base-ref <ref>] [--location <dir>] [--worktree-dir <dir>]
       [--profile <name> [--profile-keys loc]] [--continues <id>] [--input <path>]... [--answer <file>]
       [--mutation-guard readonly:<m>|snapshot+sandbox] [--invocation <argv template>]
+      [--model <id>] [--effort <level>]   (each needs the card's invocation.model_flag / effort_flag)
   arm <id> --rev <n> --prompt <file>
   observe <id> running --rev <n> (--pid <n> [--pid-started <s>] [--pgid <n>] | --provider-session <s>)
                        [--containment pgroup|scope --scope <cgroup dir>]

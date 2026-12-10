@@ -41,6 +41,7 @@ repository). The keys the host and the helper read:
 | `invocation.output_capture`, `invocation.result_extraction` | Where the output goes and the exact rule that finds the final payload |
 | `invocation.resume` | Resume template; only when `resume_session` is `verified` |
 | `invocation.cancel` | Signal, target, grace period and escalation |
+| `invocation.model_flag`, `invocation.effort_flag` | Optional: the flag that passes a tag's `model=` or `effort=`. Without it, `new --model` or `--effort` is refused |
 | `stop.containment`, `stop.settle_seconds` | Scopes the executor was measured under; the artifact-stability gap for the second inspection |
 | `permissions`, `environment_constraints` | Measured permission mechanism; routing vetoes |
 | `discovery_hint` | How to find a live process for an attempt |
