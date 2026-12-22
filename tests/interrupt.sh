@@ -581,14 +581,25 @@ F18b() {
 }
 
 F19() {
-  local i n pids=() holders
+  local i n pids=() holders answered=0 waited=0
   setup F19
   export REF_ATTEST=owner
+  # The worker keeps its claim until every host has launched or been refused.
+  # Without that, a host the machine starts late finds the claim released and
+  # launches a second worker legitimately, after the first one finished.
   for i in 1 2 3 4 5 6 7 8; do
-    "$harness/ref-host" dispatch --mode ok >>"$scratch/F19/host.$i.log" 2>&1 &
+    FAKE_HOLD_UNTIL="$scratch/F19/release" \
+      "$harness/ref-host" dispatch --mode ok >>"$scratch/F19/host.$i.log" 2>&1 &
     pids+=("$!")
   done
+  until [ "$answered" -ge 8 ] || [ "$waited" -ge 600 ]; do
+    sleep 0.05
+    waited=$((waited + 1))
+    answered="$(cat "$scratch"/F19/host.*.log 2>/dev/null | grep -cE '^(step launch|refused) ' || true)"
+  done
+  touch "$scratch/F19/release"
   for i in "${pids[@]}"; do wait "$i" || true; done
+  [ "$answered" = 8 ] || fail "only $answered of 8 hosts launched or were refused in time"
   n="$(cat "$scratch"/F19/host.*.log | grep -c '^outcome .* accepted$' || true)"
   holders="$(cat "$scratch"/F19/host.*.log | grep -c '^step launch' || true)"
   [ "$holders" = 1 ] || fail "$holders workers launched"
