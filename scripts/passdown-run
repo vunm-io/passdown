@@ -27,7 +27,8 @@
 #   --worktree-dir <dir>       with --isolation worktree
 #   --place-repo <repo>        target repository (default: the plan's repository)
 #   --input <file>             an input file for `new` (repeatable)
-#   --tools <list>             the trust or permission list; default derived from --kind
+#   --tools <list>             the trust or permission list; default derived from the
+#                              card and --kind; "" passes none
 #   --budget <seconds>         wall-clock budget, then the card's cancel (default 3600)
 #   --host <agent>             host agent (default $PASSDOWN_HOST_AGENT)
 #   --session <id>             host session (default passdown-run)
@@ -65,7 +66,7 @@ die() {
 }
 
 plan="" task="" reason="" executor="" model="" effort="" reason_code="" kind=write
-isolation="" worktree_dir="" place_repo="" tools="" budget=3600
+isolation="" worktree_dir="" place_repo="" tools="" tools_given="" budget=3600
 host="${PASSDOWN_HOST_AGENT:-}" session=passdown-run store="" card_dir="" finish="" attested_by=""
 inputs=()
 while [ "$#" -gt 0 ]; do
@@ -82,7 +83,7 @@ while [ "$#" -gt 0 ]; do
     --worktree-dir) worktree_dir="$2"; shift 2 ;;
     --place-repo) place_repo="$2"; shift 2 ;;
     --input) inputs+=("$2"); shift 2 ;;
-    --tools) tools="$2"; shift 2 ;;
+    --tools) tools="$2" tools_given=1; shift 2 ;;
     --budget) budget="$2"; shift 2 ;;
     --host) host="$2"; shift 2 ;;
     --session) session="$2"; shift 2 ;;
@@ -119,6 +120,7 @@ default_tools() { # <card> <kind>
   case "$1:$2" in
     kiro-cli:read) echo fs_read,execute_bash ;;
     kiro-cli:*) echo fs_read,fs_write,execute_bash ;;
+    claude-code:write) echo Bash ;; # without it a refused verification ends the run blocked (E-CLAUDE-3)
     *) echo "" ;;
   esac
 }
@@ -312,7 +314,7 @@ if ! H validate --file "$card_file" --as card >/dev/null 2>&1; then
   die $E_REFUSED "card $card_file is not eligible: $(H validate --file "$card_file" --as card 2>&1 | tr '\n' ' ')"
 fi
 card_version="$(frontmatter "$card_file" card_version "")"
-[ -n "$tools" ] || tools="$(default_tools "$executor" "$kind")"
+[ -n "$tools_given" ] || tools="$(default_tools "$executor" "$kind")"
 argv=()
 build_argv "$executor" "$kind" "$tools" "$(frontmatter "$card_file" invocation model_flag)" "$(frontmatter "$card_file" invocation effort_flag)"
 command -v "${argv[0]}" >/dev/null 2>&1 || die $E_REFUSED "${argv[0]} is not on PATH"

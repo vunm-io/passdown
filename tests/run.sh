@@ -178,4 +178,31 @@ summary="$(FAKE_MODE=silent "$BASH" "$runner" --plan "$repo/docs/plan.md" --task
 [ "$(jq -r .result <<<"$summary")" = invalid ] || fail "silent: $summary"
 pass "a worker without a result payload is recorded as an invalid result"
 
+# 6. Claude Code: a write task may run its own verification, a read task gets
+# no permission, and --tools "" passes no list at all.
+cat >"$scratch/bin/claude" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$@" >"$FAKE_ARGV"
+echo '{"type":"result","subtype":"success","is_error":false,"session_id":"fake-session-2","result":"no json here"}'
+FAKE
+chmod +x "$scratch/bin/claude"
+claude_argv() { # <repo name> <passdown-run options...>: run and keep the worker's argv
+  local name="$1" code=0
+  shift
+  new_repo "$scratch/$name" "claude-code"
+  FAKE_ARGV="$scratch/$name.argv" "$BASH" "$runner" --plan "$scratch/$name/docs/plan.md" --task 1.1 --reason t \
+    --host test "$@" >/dev/null 2>"$scratch/err" || code=$?
+  [ "$code" = 10 ] || fail "claude-code $name: exit $code: $(cat "$scratch/err")"
+}
+claude_argv claude-write
+grep -qx -- acceptEdits "$scratch/claude-write.argv" && grep -qx -- '--allowedTools=Bash' "$scratch/claude-write.argv" ||
+  fail "a claude-code write task cannot run its verification: $(head -n 8 "$scratch/claude-write.argv" | tr '\n' ' ')"
+claude_argv claude-read --kind read
+grep -qx -- default "$scratch/claude-read.argv" && ! grep -q -- '^--allowedTools' "$scratch/claude-read.argv" ||
+  fail "a claude-code read task got a permission: $(head -n 8 "$scratch/claude-read.argv" | tr '\n' ' ')"
+claude_argv claude-none --tools ""
+grep -qx -- acceptEdits "$scratch/claude-none.argv" && ! grep -q -- '^--allowedTools' "$scratch/claude-none.argv" ||
+  fail "--tools \"\" still passed a list: $(head -n 8 "$scratch/claude-none.argv" | tr '\n' ' ')"
+pass "claude-code writes get Bash by default, reads get nothing, and --tools \"\" turns the default off"
+
 echo "1..$tests_run"
