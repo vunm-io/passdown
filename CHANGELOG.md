@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0-beta.2] - 2026-12-22
+
 ### Changed
 
 - The `claude-code` card was re-measured on Claude Code 2.1.354
@@ -411,7 +413,8 @@ Initial dogfooding snapshot.
 - OpenSpec `passdown` schema with self-contained task metadata and dispatch
   tags.
 
-[Unreleased]: https://github.com/vunm-io/passdown/compare/v0.6.0-beta.1...HEAD
+[Unreleased]: https://github.com/vunm-io/passdown/compare/v0.6.0-beta.2...HEAD
+[0.6.0-beta.2]: https://github.com/vunm-io/passdown/compare/v0.6.0-beta.1...v0.6.0-beta.2
 [0.6.0-beta.1]: https://github.com/vunm-io/passdown/compare/v0.5.0...v0.6.0-beta.1
 [0.5.0]: https://github.com/vunm-io/passdown/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vunm-io/passdown/compare/v0.3.0...v0.4.0
