@@ -6,6 +6,15 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The `claude-code` card was re-measured on Claude Code 2.1.354
+  (`docs/evidence/e-claude-3/`). No capability changed. The card now sends
+  every task that runs a command, its own verification included, to
+  `--permission-mode acceptEdits --allowedTools=Bash`: with `acceptEdits`
+  alone the measured worker returned `blocked` as soon as a verification
+  command was refused. With `passdown-run`, pass `--tools Bash`.
+
 ## [0.6.0-beta.1] - 2026-12-10
 
 ### Added
