@@ -65,9 +65,9 @@ a prompt"); `--allowedTools=Bash` exits 0.
 
 ## Notes on the record
 
-- `passdown-run` gives a `claude-code` write attempt `acceptEdits` and no
-  `--allowedTools` unless the host passes `--tools`, so by default it launches
-  the setup of B. This measurement did not change that default.
+- When this was measured, `passdown-run` gave a `claude-code` write attempt
+  `acceptEdits` and no `--allowedTools`, which is the setup of B. Its default
+  changed to the setup of B3 because of this record.
 - Because parts ran in parallel, the "new claude processes" line of E1 lists
   E2's surviving shell and that of S lists E1 and E2. Each pid is in the
   `.tree` file of the run it belongs to. The one in D2 was a tool shell of a

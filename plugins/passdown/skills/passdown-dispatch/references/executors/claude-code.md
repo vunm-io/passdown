@@ -65,9 +65,10 @@ but refuses a compound one when any part needs approval, down to
 in 3 of 3 runs, as the prompt's environment clause asks; in E-CLAUDE-2 it had
 retried with simpler commands. Allow Bash up front, or resume the blocked
 session in a new attempt with `--allowedTools=Bash`, which it accepts.
-`passdown-run` does not add it by itself: pass `--tools Bash`. Allowing Bash
-lets the worker run any command, so it belongs in a repository you would let
-Claude work in unattended.
+`passdown-run` allows Bash for a write task by default; `--tools ""` turns
+that off, and a read task never gets it. Allowing Bash lets the worker run any
+command, so delegate writes only in a repository you would let Claude work in
+unattended.
 
 **No claim-free reads.** The default permission mode denied edits and
 writing shell commands in E-CLAUDE-1, but only with a settings file that

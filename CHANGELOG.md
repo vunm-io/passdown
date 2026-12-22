@@ -13,7 +13,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   every task that runs a command, its own verification included, to
   `--permission-mode acceptEdits --allowedTools=Bash`: with `acceptEdits`
   alone the measured worker returned `blocked` as soon as a verification
-  command was refused. With `passdown-run`, pass `--tools Bash`.
+  command was refused.
+- `passdown-run` starts a `claude-code` write task with
+  `--allowedTools=Bash`, so the worker can run its own verification. **This
+  lets the worker run any shell command without asking**; `--tools ""` turns
+  it off. Read tasks still get no permission. `--tools ""` now means "no list"
+  for every card instead of "use the default".
 
 ## [0.6.0-beta.1] - 2026-12-10
 
