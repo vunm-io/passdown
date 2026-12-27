@@ -239,6 +239,7 @@ die() {
   exit "$code"
 }
 warn() { printf 'passdown-attempt: warning: %s\n' "$*" >&2; }
+note() { printf 'passdown-attempt: %s\n' "$*" >&2; }
 now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 NOW="$(now_utc)"
 
@@ -536,9 +537,33 @@ task_block_or_die() { # <plan> <id> [raw]
 
 task_digest() { task_block_or_die "$1" "$2" | digest_stdin; }
 
-task_paths_json() { # <normalized block on stdin> -> JSON array from "- Paths:"
-  awk '/^[ \t]*- Paths:/ { sub(/^[ \t]*- Paths:[ \t]*/, ""); print; exit }' |
-    jq -R -s -c 'split(",") | map(gsub("`"; "") | gsub("^\\s+|\\s+$"; "")) | map(select(. != ""))'
+# task_paths_json: <normalized block on stdin> -> JSON array of the task's
+# declared scope. The label may be bold. The list may run onto the next line
+# after a comma, or be a nested list. In an item that quotes a path in
+# backticks only the quoted text is the path, so a note may follow it.
+task_paths_json() {
+  awk '
+    function ind(s) { match(s, /^[ \t]*/); return RLENGTH }
+    !inp && /^[ \t]*- (Paths:|\*\*Paths:\*\*|\*\*Paths\*\*:)/ {
+      inp = 1; pind = ind($0); line = $0
+      sub(/^[ \t]*- (Paths:|\*\*Paths:\*\*|\*\*Paths\*\*:)[ \t]*/, "", line)
+      gsub(/<!--[^>]*-->/, "", line)
+      sub(/[ \t]+$/, "", line)
+      out = line; next
+    }
+    !inp { next }
+    /^[ \t]*$/ { next }
+    ind($0) <= pind { exit }
+    {
+      line = $0
+      if (line ~ /^[ \t]*[-*][ \t]/) { sub(/^[ \t]*[-*][ \t]+/, "", line); out = out "," }
+      else if (out !~ /,$/) exit
+      sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line)
+      out = out line
+    }
+    END { print out }' |
+    jq -R -s -c 'split(",") | map(if test("`[^`]+`") then (scan("`([^`]+)`") | .[0]) else gsub("`"; "") end
+      | gsub("^\\s+|\\s+$"; "")) | map(select(. != ""))'
 }
 
 # Canonical plan digest (design 12.2): the plan with every host-owned element
@@ -940,6 +965,23 @@ release_claim_files() {
   crash_point release:after-claim-removed
 }
 
+# check_input_scope <input> <absolute path> <attempt location> <scope JSON>:
+# an input is a file the worker reads and nobody changes until the verdict.
+# One that is itself a declared path would make every accept stale; one under
+# a declared directory only might. A worktree attempt changes its own copy,
+# so an input in the planner's checkout is safe there.
+check_input_scope() {
+  local file rel hit
+  file="$(abs_dir "$(dirname "$2")")/$(basename "$2")"
+  rel="${file#"$3"/}"
+  hit="$(jq -r --arg p "$rel" 'if any(. == $p) then "path"
+    elif any(. as $s | ($s | rtrimstr("/")) as $d | $p | startswith($d + "/")) then "directory" else "" end' <<<"$4")"
+  case "$hit" in
+    path) die $E_STATE "--input $1 is a path the task itself changes, so every accept would be stale; list only files the worker reads" ;;
+    directory) warn "--input $1 is inside the task's scope; the attempt becomes stale if the worker changes it" ;;
+  esac
+}
+
 claim_release_filter='if .claim != null and .claim.state == "held"
   then .claim.state = "released" | .claim.released_at = $now | .claim.release_basis = $basis else . end'
 
@@ -1023,6 +1065,13 @@ cmd_new() {
   block="$(task_block_or_die "$plan" "$task_id")"
   task_digest="$(printf '%s\n' "$block" | digest_stdin)"
   paths_json="$(printf '%s\n' "$block" | task_paths_json)"
+  # A writer with no scope could never be accepted, so it is refused before a
+  # worker runs. A chained attempt keeps going: its predecessor already ran.
+  if [ "$kind" != read ] && [ -z "$pred" ]; then
+    [ "$paths_json" != '[]' ] ||
+      die $E_STATE "task $task_ref names no paths, so nothing it writes could be accepted; give the task a line such as \"- Paths: src/a.js, docs/\""
+    note "scope: $(jq -r 'join(", ")' <<<"$paths_json")"
+  fi
   if [ -n "$pred" ] && [ "$(jq -r .task.digest <<<"$pred_json")" != "$task_digest" ]; then
     die $E_GUARD "continuation guard: task $task_ref changed since $pred; start a new chain against the new revision"
   fi
@@ -1146,6 +1195,7 @@ cmd_new() {
   for input in ${inputs[@]+"${inputs[@]}"}; do
     case "$input" in /*) ipath="$input" ;; *) ipath="$planner/$input" ;; esac
     [ -f "$ipath" ] || die $E_USAGE "input not found: $ipath"
+    [ "$kind" = read ] || check_input_scope "$input" "$ipath" "$location" "$paths_json"
     inputs_json="$(jq -c --arg p "$input" --arg d "$(digest_file "$ipath")" '. + [{path: $p, digest: $d}]' <<<"$inputs_json")"
   done
   if [ -n "$pred" ]; then

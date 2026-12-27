@@ -1022,7 +1022,86 @@ group_model() {
   pass "new records a model and an effort only through the card's flags"
 }
 
-groups="conformance lifecycle transitions acceptance claims chains crash races digests plan_freshness symlinks list cards model"
+# scope_plan <repo> <task body> — a plan whose only task has this body.
+scope_plan() {
+  printf '# Plan\n\n- [ ] 1.1 Add the greeting [dispatch: external-ok]\n%s\n' "$2" >"$1/docs/plan.md"
+}
+
+# expect_scope <what> <task body> <paths JSON>: `new` reads this scope.
+expect_scope() {
+  scope_plan "$repo" "$2"
+  new_write "$repo"
+  [ "$(field "$id" '.task.paths | tojson')" = "$3" ] || fail "$1: read $(field "$id" '.task.paths | tojson'), wanted $3"
+  ok "abandon" --store "$store" abandon "$id" --rev "$(rev "$id")"
+}
+
+# shellcheck disable=SC2016 # the backticks are plan text
+group_scope() {
+  # The write scope comes from the task's Paths line. A line the helper cannot
+  # read used to give an empty scope that surfaced only at acceptance, after
+  # the worker had run.
+  local repo="$scratch/scope" args before
+  new_repo "$repo"
+  store="$repo/.git/passdown/attempts"
+  expect_scope "plain list" '  - Paths: src/a.js, src/b/' '["src/a.js","src/b/"]'
+  expect_scope "bold label" '  - **Paths:** src/a.js' '["src/a.js"]'
+  expect_scope "bold label, colon outside" '  - **Paths**: src/a.js' '["src/a.js"]'
+  expect_scope "note and full stop after a quoted path" \
+    '  - Paths: `src/a.js` (and files beside it), `src/b.js`.' '["src/a.js","src/b.js"]'
+  expect_scope "parentheses in an unquoted path" '  - Paths: app/(shop)/page.tsx' '["app/(shop)/page.tsx"]'
+  expect_scope "list wrapped after a comma" \
+    '  - Paths: `src/a.js`,
+    `src/b.js`,
+    src/c.js
+  - Done criteria: `make` passes' '["src/a.js","src/b.js","src/c.js"]'
+  expect_scope "nested list" \
+    '  - Paths:
+    - `src/a.js`
+    - src/b/
+  - Done criteria: it works' '["src/a.js","src/b/"]'
+  expect_scope "a note on the next line is not a path" \
+    '  - Paths: src/
+    Keep `make` green, and small.' '["src/"]'
+  scope_plan "$repo" '  - Paths: src/a.js'
+  new_write "$repo"
+  grep -q 'scope: src/a.js' <<<"$err" || fail "new does not print the scope it read: $err"
+  ok "abandon" --store "$store" abandon "$id" --rev "$(rev "$id")"
+  pass "new reads the task's Paths in the forms a plan uses, and prints what it read"
+
+  args=(--store "$store" new --task-ref docs/plan.md#1.1 --planner-repo "$repo" --tier external
+    --reason-code quota --reason test --executor fake --card fake@1 --host test --place-repo "$repo")
+  before="$(find "$store" -mindepth 1 -maxdepth 1 | wc -l)"
+  local body
+  for body in '  - Done criteria: it works' '  - Paths:' '  - Paths: <!-- files/dirs this task touches -->'; do
+    scope_plan "$repo" "$body"
+    run 3 "write without a scope ($body)" "${args[@]}" --kind write --isolation current-checkout
+    grep -q 'Paths' <<<"$err" || fail "the refusal does not name the Paths line: $err"
+  done
+  [ "$(find "$store" -mindepth 1 -maxdepth 1 | wc -l)" = "$before" ] || fail "a refused new left an attempt behind"
+  [ ! -f "$repo/.git/passdown/claims/repo.json" ] || fail "a refused new left a claim behind"
+  ok "read without a scope" "${args[@]}" --kind read --isolation read-only
+  ok "abandon" --store "$store" abandon "$out" --rev "$(rev "$out")"
+  pass "new refuses a write attempt whose task names no paths, before anything is created"
+
+  # An input the worker is told to change makes every accept stale.
+  scope_plan "$repo" '  - Paths: src/base.txt'
+  run 3 "input the task changes" "${args[@]}" --kind write --isolation current-checkout --input src/base.txt
+  grep -q 'src/base.txt' <<<"$err" || fail "the refusal does not name the input: $err"
+  run 3 "the same input as an absolute path" "${args[@]}" --kind write --isolation current-checkout --input "$repo/src/base.txt"
+  mkdir -p "$scratch/scope-trees"
+  ok "the same input for a worktree attempt" "${args[@]}" --kind write --isolation worktree \
+    --worktree-dir "$scratch/scope-trees" --input src/base.txt
+  ok "abandon" --store "$store" abandon "$out" --rev "$(rev "$out")"
+  ok "input outside the scope" "${args[@]}" --kind write --isolation current-checkout --input docs/plan.md
+  ok "abandon" --store "$store" abandon "$out" --rev "$(rev "$out")"
+  scope_plan "$repo" '  - Paths: src/'
+  ok "input under a directory in scope" "${args[@]}" --kind write --isolation current-checkout --input src/base.txt
+  grep -q 'src/base.txt' <<<"$err" || fail "no warning for an input the worker may change: $err"
+  ok "abandon" --store "$store" abandon "$out" --rev "$(rev "$out")"
+  pass "new refuses an input that the task itself changes"
+}
+
+groups="conformance lifecycle transitions acceptance claims chains crash races digests plan_freshness symlinks list cards model scope"
 selected="${*:-$groups}"
 for g in $selected; do
   case " $groups " in *" $g "*) "group_$g" ;; *) fail "unknown group $g" ;; esac
