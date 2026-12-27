@@ -235,6 +235,11 @@ Scheduling is **serial by default**. Choose the isolation per attempt:
   `verified`) or `--mutation-guard snapshot+sandbox` (a `git archive` copy
   outside the target **and** a `verified` `sandbox_confined_writes`). A copy
   alone is not enough.
+- **The plan stays still.** From `new` until the verdict, do not edit the plan
+  file of an open attempt, not even another task's section: the plan digest
+  covers the whole file, so `inspect` reports your own edit as
+  `plan_touched` and the accept is refused. Write the note elsewhere and add
+  it after step 17.
 - **Host writes.** While any attempt holds a location's claim, do not edit
   that location yourself. Change it through an attempt that receives the
   claim by transfer (a salvage or a `--tier current` continuation), or run
@@ -290,10 +295,18 @@ otherwise.
    and effort from the task's tag. It snapshots the task and a baseline, takes the
    writer claim on the target repository and prints the attempt ID. Exit `6`
    names the attempt that holds the claim: report it and route elsewhere or
-   wait. Never work around a refusal. For a worktree attempt, finish the
+   wait. Never work around a refusal. The write scope is the task's `- Paths:`
+   line: a comma-separated list, which may run onto the next line after a
+   comma or be a nested list. A note may follow a path that is quoted in
+   backticks. `new` prints the scope it read: check it before you launch. It
+   refuses a write task without one, and an `--input` that the task itself
+   changes; an input is a file the worker only reads. For a worktree attempt, finish the
    preflight now, before `arm`: create the worktree at the receipt's
    `place.location` (`git worktree add -b passdown/<id> <location>
-   <base_commit>`) and run the card's `toolchain_check` inside it. If either
+   <base_commit>`) and run the card's `toolchain_check` inside it. In every
+   isolation, also check that the tools the task's verification calls are on
+   the `PATH` the worker will get, which is the `PATH` of the process that
+   launches it, not of your login shell. If any check
    fails, the attempt is still `prepared`: `abandon` it and start over in
    `current-checkout` or `main`. Nothing is launched from a failed
    preflight.
@@ -432,7 +445,9 @@ otherwise.
     `stale`: reject it and create a new attempt for the new revision. A
     refused accept is reported, never forced.
 16. `plan-edit` — **Project to the plan.** Only now edit the plan: append one
-    line under the task, then set the checkbox to match. Both edits are
+    line under the task, then set the checkbox to match. Keep the whole
+    entry on one line, however long: `projected` and pickup read it as a
+    line. Put a longer note in its own bullet below. Both edits are
     idempotent on recovery: skip the line if one naming this attempt already
     exists, and tick the box if it is not ticked yet.
     - `- Dispatched: <executor> (<YYYY-MM-DD>) — accepted; verified: <check
@@ -500,6 +515,14 @@ attribution is ambiguous, stop and ask instead of cleaning or retrying.
   `invalid_result`, `reemit_wrote` or `integration_failed`. The claim transfers to you; do the
   work in the open, then inspect, verify and record a verdict as usual. The
   coding task is never re-run just to repair its report.
+- **When you are the worker** (`--tier current`: a salvage, or a
+  continuation you finish yourself after `needs_input` or `blocked`), no
+  worker is launched, so steps 6 to 10 fall away: `arm` with a short note of
+  what you will do as the prompt; do the work; `observe <id> stopped
+  --evidence owner-attested --attested-by <you>`, which is true because
+  you started no other process; write the `passdown.result/v1` payload yourself and
+  record it with `result`; then steps 13 to 17 as usual. This is the one
+  case where you attest the stop yourself, and only for your own work.
 - **Give up the output.** `passdown-attempt release-claim <id> --rev <n>
   --attested-by <who> --reason <text>` on a stopped attempt.
 

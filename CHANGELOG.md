@@ -6,6 +6,27 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `passdown-attempt new` refuses a write attempt whose task names no paths.
+  Before, the scope was silently empty, every file the worker wrote was out
+  of scope, and the host learned it only when it could not accept the work.
+  `new` now also prints the scope it read.
+- `passdown-attempt new` refuses an `--input` that the task itself changes,
+  because every accept would then be `stale`. It warns when the input is
+  only inside a directory in scope.
+
+### Fixed
+
+- The task's `- Paths:` line is read when its label is bold, when the list
+  continues on the next line after a comma or is a nested list, and when a
+  note or a full stop follows a path in backticks.
+- The dispatch skill now says what hosts had to find out by trial: the form
+  of the `Paths` line, that the `Dispatched:` entry stays on one line, that
+  the plan is not edited while an attempt on it is open, which steps apply
+  when the host finishes an attempt itself, and to check the task's tools on
+  the worker's `PATH` before the launch.
+
 ## [0.6.0-beta.2] - 2026-12-22
 
 ### Changed

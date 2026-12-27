@@ -970,8 +970,13 @@ protocol above; each one makes a rule concrete.
   `<git common dir of the current directory>/passdown/attempts`. The skills
   resolve the `attempt_dir` config key and pass `--store`.
 - **Task scope.** `task.paths` comes from the task's `- Paths:` sub-bullet,
-  split on commas. A task with no declared paths puts every changed path out
-  of scope (fail closed). A read attempt's artifact is measured in the target
+  split on commas. *Changed after v0.6.0-beta.2:* the label may be bold, the
+  list may continue after a comma or as a nested list, and a note may follow
+  a path in backticks. A task with no declared paths puts every changed path
+  out of scope (fail closed), so `new` refuses to start a writer for one,
+  and prints the scope it read for the others. It also refuses an `--input`
+  that is itself a declared path in the attempt's location: the worker would
+  change it, and every accept would be `stale`. A read attempt's artifact is measured in the target
   repository, and every path it changed is out of scope.
 - **The plan is not part of the submission.** It is left out of the chain
   artifact, because the host legitimately appends `Dispatched:` lines (a
